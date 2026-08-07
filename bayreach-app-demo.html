@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BayReach — app shell demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Tokens copied verbatim from artifacts/bayreach/src/index.css */
+  :root{
+    --background:hsl(200 20% 98%);
+    --foreground:hsl(210 25% 12%);
+    --border:hsl(210 20% 88%);
+    --card:hsl(0 0% 100%);
+    --card-border:hsl(210 20% 90%);
+    --primary:hsl(181 60% 35%);
+    --primary-fg:hsl(0 0% 100%);
+    --primary-soft:hsl(181 45% 94%);
+    --muted:hsl(200 15% 94%);
+    --muted-fg:hsl(210 15% 45%);
+    --accent:hsl(38 85% 55%);
+    --amber-bg:hsl(38 90% 92%);
+    --amber-fg:hsl(30 80% 30%);
+    --green-bg:hsl(145 60% 92%);
+    --green-fg:hsl(145 65% 24%);
+    --header:hsl(0 0% 100%);
+    --shell:#EEF1F3;
+    --input-bg:hsl(0 0% 100%);
+    --radius:16px;
+    --tabbar-h:60px;
+    --safe-bottom:22px;
+  }
+  [data-theme="dark"]{
+    --background:hsl(215 25% 10%);
+    --foreground:hsl(200 15% 92%);
+    --border:hsl(215 20% 20%);
+    --card:hsl(215 25% 13%);
+    --card-border:hsl(215 20% 22%);
+    --primary:hsl(181 55% 45%);
+    --primary-fg:hsl(215 25% 10%);
+    --primary-soft:hsl(181 40% 18%);
+    --muted:hsl(215 20% 18%);
+    --muted-fg:hsl(210 15% 60%);
+    --accent:hsl(38 75% 50%);
+    --amber-bg:hsl(38 50% 20%);
+    --amber-fg:hsl(38 85% 70%);
+    --green-bg:hsl(145 40% 18%);
+    --green-fg:hsl(145 60% 68%);
+    --header:hsl(215 25% 11%);
+    --shell:#10171C;
+    --input-bg:hsl(215 25% 11%);
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    background:var(--shell);color:var(--foreground);
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    padding:26px 16px 46px;gap:18px;
+    transition:background .3s ease;
+  }
+
+  .stage-head{width:100%;max-width:560px;text-align:center;}
+  .stage-head h1{margin:0 0 6px;font-size:18px;font-weight:700;letter-spacing:-.02em;}
+  .stage-head p{margin:0;font-size:13px;line-height:1.5;color:var(--muted-fg);}
+
+  .switch{display:inline-flex;background:var(--muted);padding:4px;border-radius:999px;gap:4px;}
+  .switch button{
+    font:inherit;font-size:13px;font-weight:600;border:0;cursor:pointer;
+    padding:8px 18px;border-radius:999px;background:transparent;color:var(--muted-fg);
+    transition:background .18s ease,color .18s ease;
+  }
+  .switch button[aria-pressed="true"]{background:var(--card);color:var(--foreground);box-shadow:0 1px 3px rgba(0,0,0,.14);}
+  .switch button:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+  .phone{
+    width:390px;height:806px;flex:none;background:#0B1114;border-radius:44px;padding:11px;
+    box-shadow:0 28px 60px -18px rgba(9,26,32,.5),0 0 0 2px #263238 inset;position:relative;
+  }
+  .screen{
+    position:relative;width:100%;height:100%;overflow:hidden;border-radius:34px;
+    background:var(--background);display:flex;flex-direction:column;
+    transition:background .3s ease;
+  }
+  .statusbar{
+    flex:none;height:42px;display:flex;align-items:flex-end;justify-content:space-between;
+    padding:0 26px 6px;font-size:12.5px;font-weight:600;background:var(--header);color:var(--foreground);
+  }
+  .statusbar .icons{display:flex;gap:5px;align-items:center;}
+  .notch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:112px;height:26px;background:#0B1114;border-radius:0 0 16px 16px;z-index:60;}
+
+  .body{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;}
+  .body::-webkit-scrollbar{display:none;}
+  .pad{padding:0 18px;}
+
+  /* Brand header (both modes) */
+  .brandbar{
+    flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:8px 14px 12px;background:var(--header);border-bottom:1px solid transparent;
+    transition:border-color .2s ease,background .3s ease;
+  }
+  .brandbar.scrolled{border-bottom-color:var(--border);}
+  .brand{display:flex;align-items:center;gap:9px;}
+  .brand .mark{width:32px;height:32px;border-radius:999px;background:var(--primary-soft);display:grid;place-items:center;color:var(--primary);}
+  .brand .word{font-size:19px;font-weight:700;letter-spacing:-.025em;color:var(--primary);}
+  .hdr-actions{display:flex;gap:2px;}
+
+  .iconbtn{
+    width:36px;height:36px;flex:none;border:0;background:transparent;border-radius:12px;
+    display:grid;place-items:center;cursor:pointer;color:var(--foreground);transition:background .15s ease;
+  }
+  .iconbtn:active{background:var(--muted);}
+  .iconbtn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+  .tabbar{
+    flex:none;display:flex;background:var(--header);border-top:1px solid var(--border);
+    padding-bottom:var(--safe-bottom);height:calc(var(--tabbar-h) + var(--safe-bottom));
+  }
+  .tabbar button{
+    flex:1;border:0;background:transparent;cursor:pointer;font:inherit;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    color:var(--muted-fg);font-size:10px;font-weight:600;padding-top:7px;position:relative;
+    transition:color .16s ease;
+  }
+  .tabbar button[aria-current="page"]{color:var(--primary);}
+  .tabbar button:focus-visible{outline:2px solid var(--primary);outline-offset:-3px;border-radius:10px;}
+  .tabbar .dot{position:absolute;top:3px;width:18px;height:3px;border-radius:99px;background:var(--primary);transform:scaleX(0);transition:transform .22s cubic-bezier(.4,0,.2,1);}
+  .tabbar button[aria-current="page"] .dot{transform:scaleX(1);}
+  .tabbar .badge{position:absolute;top:4px;left:calc(50% + 7px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#C2410C;color:#fff;font-size:9.5px;font-weight:700;display:grid;place-items:center;}
+  .safe-hint{position:absolute;left:0;right:0;bottom:0;height:var(--safe-bottom);display:grid;place-items:center;pointer-events:none;}
+  .home-indicator{width:126px;height:5px;border-radius:99px;background:var(--foreground);opacity:.3;}
+
+  .footer{background:var(--card);border-top:1px solid var(--border);padding:26px 18px 30px;margin-top:26px;}
+  .footer .fbrand{font-weight:700;font-size:17px;color:var(--primary);}
+  .footer p{font-size:12.5px;color:var(--muted-fg);line-height:1.55;margin:10px 0 20px;}
+  .fcols{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .fcols h4{margin:0 0 9px;font-size:12.5px;font-weight:600;}
+  .fcols a{display:block;font-size:12.5px;color:var(--muted-fg);text-decoration:none;margin-bottom:7px;}
+  .fbottom{margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted-fg);}
+
+  .drawer-scrim{position:absolute;inset:0;background:rgba(8,16,19,.55);z-index:70;opacity:0;pointer-events:none;transition:opacity .22s ease;}
+  .drawer-scrim.open{opacity:1;pointer-events:auto;}
+  .drawer{
+    position:absolute;top:0;right:0;bottom:0;width:262px;background:var(--background);z-index:71;
+    transform:translateX(100%);transition:transform .26s cubic-bezier(.32,.72,0,1);
+    padding:26px 22px;display:flex;flex-direction:column;gap:22px;
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer a{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:500;color:var(--muted-fg);text-decoration:none;}
+
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg);}
+  .card{
+    background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);
+    padding:15px;margin-bottom:11px;position:relative;cursor:pointer;
+    transition:transform .13s ease,border-color .15s ease;
+  }
+  .card:active{transform:scale(.985);}
+  .card h3{margin:0 0 3px;font-size:15px;font-weight:650;line-height:1.3;letter-spacing:-.01em;padding-right:34px;}
+  .card .org{font-size:12.5px;color:var(--muted-fg);font-weight:500;margin-bottom:10px;}
+  .meta{display:flex;flex-wrap:wrap;gap:11px;font-size:12px;color:var(--muted-fg);}
+  .meta span{display:inline-flex;align-items:center;gap:4px;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;}
+  .chip{font-size:11px;font-weight:600;padding:3.5px 9px;border-radius:99px;background:var(--primary-soft);color:var(--primary);}
+  .chip.free{background:var(--green-bg);color:var(--green-fg);}
+  .chip.soon{background:var(--amber-bg);color:var(--amber-fg);}
+  .bm{
+    position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:99px;border:0;
+    background:var(--muted);display:grid;place-items:center;cursor:pointer;color:var(--muted-fg);
+    transition:background .16s ease,color .16s ease,transform .16s ease;
+  }
+  .bm.on{background:var(--primary);color:var(--primary-fg);transform:scale(1.06);}
+  .bm:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+  .searchbar{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--card-border);border-radius:13px;padding:11px 13px;margin-bottom:12px;color:var(--muted-fg);}
+  .searchbar input{border:0;outline:0;font:inherit;font-size:14.5px;flex:1;background:transparent;color:var(--foreground);}
+  .searchbar input::placeholder{color:var(--muted-fg);}
+
+  .filters{display:flex;gap:7px;overflow-x:auto;padding-bottom:13px;scrollbar-width:none;}
+  .filters::-webkit-scrollbar{display:none;}
+  .filters button{
+    font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer;
+    padding:7px 14px;border-radius:99px;border:1px solid var(--card-border);background:var(--card);color:var(--muted-fg);transition:all .15s ease;
+  }
+  .filters button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-fg);}
+
+  .skel{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:15px;margin-bottom:11px;}
+  .sk{background:linear-gradient(90deg,var(--muted) 25%,var(--card) 50%,var(--muted) 75%);background-size:200% 100%;animation:sh 1.25s ease-in-out infinite;border-radius:6px;height:11px;}
+  @keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  .btn{
+    font:inherit;font-size:14.5px;font-weight:650;border:0;border-radius:13px;cursor:pointer;
+    padding:14px 18px;background:var(--primary);color:var(--primary-fg);width:100%;
+    transition:filter .15s ease,transform .12s ease;
+  }
+  .btn:active{transform:scale(.985);filter:brightness(.92);}
+  .btn.ghost{background:var(--card);color:var(--foreground);border:1px solid var(--card-border);}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+  /* Quiz option tiles — matches the live "What are you into?" screen */
+  .optgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+  .opt{
+    font:inherit;font-size:13.5px;font-weight:600;text-align:center;line-height:1.3;
+    min-height:66px;padding:12px 10px;border-radius:14px;cursor:pointer;
+    background:var(--card);border:1px solid var(--card-border);color:var(--foreground);
+    display:flex;align-items:center;justify-content:center;
+    transition:border-color .16s ease,background .16s ease,transform .12s ease;
+  }
+  .opt:active{transform:scale(.97);}
+  .opt[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-soft);color:var(--primary);}
+  .opt:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+  .quizcard{background:var(--card);border:1px solid var(--card-border);border-radius:22px;padding:22px 18px;}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:8px 15px;border-radius:99px;background:var(--primary-soft);color:var(--primary);}
+  .dots{display:flex;gap:7px;justify-content:center;margin:18px 0 24px;}
+  .dots i{width:8px;height:8px;border-radius:99px;background:var(--border);transition:all .25s ease;}
+  .dots i.on{width:26px;background:var(--primary);}
+
+  /* Form controls for the For Orgs screen */
+  .field{margin-bottom:15px;}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:7px;}
+  .field .req{color:var(--primary);}
+  .inp{
+    width:100%;font:inherit;font-size:14px;padding:12px 13px;border-radius:11px;
+    background:var(--input-bg);border:1px solid var(--card-border);color:var(--foreground);outline:0;
+    transition:border-color .15s ease;
+  }
+  .inp:focus{border-color:var(--primary);}
+  .inp::placeholder{color:var(--muted-fg);}
+  textarea.inp{min-height:104px;resize:none;line-height:1.5;}
+  .counter{font-size:11.5px;color:var(--muted-fg);margin-top:6px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+  .sectionhead{display:flex;align-items:center;gap:9px;margin:4px 0 16px;font-size:15.5px;font-weight:700;letter-spacing:-.01em;}
+  .sectionhead .ic{color:var(--primary);display:grid;place-items:center;}
+  .toggle{display:flex;align-items:center;gap:11px;margin-bottom:11px;}
+  .tswitch{
+    width:44px;height:25px;border-radius:99px;background:var(--muted);border:1px solid var(--card-border);
+    position:relative;cursor:pointer;flex:none;transition:background .2s ease,border-color .2s ease;
+  }
+  .tswitch[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);}
+  .tswitch::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:99px;background:#fff;transition:transform .2s cubic-bezier(.4,0,.2,1);}
+  .tswitch[aria-pressed="true"]::after{transform:translateX(19px);}
+  .note{display:flex;gap:10px;background:var(--primary-soft);border-radius:13px;padding:13px;font-size:12.5px;line-height:1.5;color:var(--foreground);margin-bottom:15px;}
+  .note .ic{color:var(--primary);flex:none;}
+
+  .feat{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:14px;margin-bottom:10px;}
+  .feat .ic{width:36px;height:36px;flex:none;border-radius:11px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;}
+  .feat h4{margin:0 0 3px;font-size:14px;font-weight:650;}
+  .feat p{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted-fg);}
+
+  .detail{position:absolute;inset:0;background:var(--background);z-index:50;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);}
+  .detail.open{transform:translateX(0);}
+  .dhead{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px 12px;background:var(--header);border-bottom:1px solid var(--border);}
+  .dhead h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em;}
+  .dhead .sub{font-size:12px;color:var(--muted-fg);font-weight:500;margin-top:1px;}
+  .actionbar{flex:none;display:flex;gap:9px;padding:12px 16px calc(12px + var(--safe-bottom));background:var(--header);border-top:1px solid var(--border);}
+
+  .fade{animation:fu .34s cubic-bezier(.2,.6,.2,1) both;}
+  @keyframes fu{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+
+  .caption{max-width:560px;font-size:12.5px;line-height:1.6;color:var(--muted-fg);text-align:center;}
+  .caption strong{color:var(--foreground);font-weight:600;}
+
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.001ms !important;transition-duration:.001ms !important;}}
+  @media (max-width:440px){.phone{width:100%;max-width:390px;height:calc(100vh - 180px);min-height:620px;}}
+</style>
+</head>
+<body>
+
+<div class="stage-head">
+  <h1>BayReach</h1>
+  <p>Tap the sun/moon in the header to switch themes.</p>
+</div>
+
+<div class="switch" role="group" aria-label="Display mode">
+  <button id="mAppBtn" aria-pressed="true">App shell</button>
+  <button id="mWebBtn" aria-pressed="false">Current website</button>
+</div>
+
+<div class="phone">
+  <div class="notch"></div>
+  <div class="screen">
+    <div class="statusbar">
+      <span id="clock">9:41</span>
+      <span class="icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" width="3" height="11" rx="1"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".6" y=".6" width="20" height="10.8" rx="3" stroke="currentColor" stroke-opacity=".4"/><rect x="2.2" y="2.2" width="14" height="7.6" rx="1.8" fill="currentColor"/><path d="M22.4 4.2v3.6a2 2 0 0 0 0-3.6z" fill="currentColor" fill-opacity=".4"/></svg>
+      </span>
+    </div>
+
+    <div class="brandbar" id="brandbar">
+      <div class="brand">
+        <span class="mark">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9.2"/><path d="M15.4 8.6l-2 4.8-4.8 2 2-4.8z" fill="currentColor" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="word">BayReach</span>
+      </div>
+      <div class="hdr-actions">
+        <button class="iconbtn" id="themeBtn" aria-label="Switch theme"></button>
+        <button class="iconbtn" id="hamburger" aria-label="Open menu" style="display:none">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="body" id="body"></div>
+    <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+    <div class="safe-hint" id="safehint"><div class="home-indicator"></div></div>
+
+    <div class="detail" id="detail">
+      <div class="dhead">
+        <button class="iconbtn" id="backBtn" aria-label="Back" style="margin-left:-6px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div style="flex:1;min-width:0">
+          <h2 id="dTitle">Program</h2>
+          <div class="sub" id="dSub"></div>
+        </div>
+      </div>
+      <div class="body" id="dBody"></div>
+      <div class="actionbar">
+        <button class="btn ghost" id="dSave" style="width:52px;flex:none;padding:13px 0" aria-label="Save program">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button class="btn" id="dApply">Start application</button>
+      </div>
+    </div>
+
+    <div class="drawer-scrim" id="scrim"></div>
+    <aside class="drawer" id="drawer" aria-label="Menu">
+      <span class="word" style="font-size:22px;font-weight:700;color:var(--primary)">BayReach</span>
+      <nav style="display:flex;flex-direction:column;gap:19px" id="drawerNav"></nav>
+    </aside>
+  </div>
+</div>
+
+<p class="caption">
+  Five tabs, matching your live build. Program data is placeholder — see the note in chat.
+</p>
+
+<script>
+(function(){
+  "use strict";
+
+  var ic = {
+    search:'<path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/>',
+    map:'<path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/>',
+    bulb:'<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>',
+    bookmark:'<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+    building:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h6"/>',
+    pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+    cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
+    cap:'<path d="M22 9L12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+    check:'<circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.5 2.5 4.5-5"/>',
+    bolt:'<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'
+  };
+  function svg(p,s){ s=s||19; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'; }
+  function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  // Categories match the live "What are you into?" screen
+  var CATS = ["STEM","Arts","Sports","Business","Leadership","Community Service","College Prep","Internships"];
+
+  var PROGRAMS = [
+    { id:1, title:"Biotech Summer Lab Intensive", organization:"East Bay Science Collaborative", category:"STEM",
+      type:"Summer program", city:"Oakland", isFree:true, gradeMin:10, gradeMax:12,
+      deadlineLabel:"Closes in 6 days", soon:true, commitment:"6 weeks, Mon\u2013Thu",
+      description:"Six weeks of hands-on wet-lab work with a graduate-student mentor. You run one experiment start to finish, then present findings at a closing symposium. No prior lab experience expected.",
+      tags:["Lab work","Mentorship","Stipend"] },
+    { id:2, title:"Youth Newsroom Fellowship", organization:"Bay Area Student Press", category:"Arts",
+      type:"After school", city:"Oakland", isFree:true, gradeMin:9, gradeMax:12,
+      deadlineLabel:"Closes Mar 14", soon:false, commitment:"8 weeks, Tue + Thu",
+      description:"Report and publish two stories about your own neighborhood. Editors work with you on pitching, interviewing, and revision. Published pieces run in a monthly print edition.",
+      tags:["Writing","Portfolio","Published work"] },
+    { id:3, title:"Pre-College Architecture Studio", organization:"Oakland Design Center", category:"Arts",
+      type:"Summer program", city:"Oakland", isFree:false, cost:"$180 (aid available)", gradeMin:11, gradeMax:12,
+      deadlineLabel:"Closes in 12 days", soon:true, commitment:"4 weeks, weekday mornings",
+      description:"Design a small civic building for a real Oakland site. You leave with a physical model, drawings, and a reviewed portfolio piece that works for college applications.",
+      tags:["Portfolio","Studio critique","College credit"] },
+    { id:4, title:"Community Health Advocates", organization:"Alameda Youth Wellness", category:"Community Service",
+      type:"Year-round", city:"Berkeley", isFree:true, gradeMin:10, gradeMax:12,
+      deadlineLabel:"Rolling admission", soon:false, commitment:"School year, 4 hrs/week",
+      description:"Train as a peer health educator and run workshops at your own school. Includes a certification that counts toward volunteer hour requirements.",
+      tags:["Certification","Leadership","Service hours"] },
+    { id:5, title:"Software Apprenticeship Track", organization:"Bridge Technology Program", category:"Internships",
+      type:"Internship", city:"Oakland", isFree:true, gradeMin:11, gradeMax:12,
+      deadlineLabel:"Closes in 3 days", soon:true, commitment:"10 weeks, paid",
+      description:"A paid summer placement on a real engineering team. First two weeks are structured training; the rest is shipping small features with a code reviewer assigned to you.",
+      tags:["Paid","Interview prep","Mentorship"] },
+    { id:6, title:"Culinary Arts Weekend Program", organization:"West Oakland Kitchen Project", category:"Arts",
+      type:"Weekend", city:"Oakland", isFree:true, gradeMin:9, gradeMax:12,
+      deadlineLabel:"Closes Apr 2", soon:false, commitment:"12 Saturdays",
+      description:"Professional kitchen fundamentals taught by working line cooks, ending in a food-handler certification and a paid catering shift.",
+      tags:["Certification","Paid shift","Hands-on"] },
+    { id:7, title:"Student Government Leadership Summit", organization:"Bay Youth Civic Institute", category:"Leadership",
+      type:"Summer program", city:"Oakland", isFree:true, gradeMin:10, gradeMax:12,
+      deadlineLabel:"Closes in 9 days", soon:true, commitment:"1 week, full days",
+      description:"A week of running mock city council sessions with sitting local officials. You draft and defend one real policy proposal in front of a panel.",
+      tags:["Public speaking","Civics","Recommendation letter"] },
+    { id:8, title:"College Essay & Application Lab", organization:"First-Gen College Network", category:"College Prep",
+      type:"After school", city:"Oakland", isFree:true, gradeMin:11, gradeMax:12,
+      deadlineLabel:"Closes Sep 8", soon:false, commitment:"10 weeks, Wednesdays",
+      description:"Built for first-generation applicants. You leave with a finished personal statement, a school list, and a completed FAFSA walkthrough.",
+      tags:["Essay coaching","FAFSA help","First-gen"] },
+    { id:9, title:"Youth Sports Coaching Corps", organization:"Oakland Parks Youth League", category:"Sports",
+      type:"Year-round", city:"Oakland", isFree:true, gradeMin:10, gradeMax:12,
+      deadlineLabel:"Rolling admission", soon:false, commitment:"Weekends, seasonal",
+      description:"Get certified as a youth coach and lead a weekend team of elementary schoolers. Paid stipend after the first season.",
+      tags:["Certification","Stipend","Leadership"] },
+    { id:10, title:"Young Entrepreneurs Accelerator", organization:"East Bay Startup Alliance", category:"Business",
+      type:"Summer program", city:"Berkeley", isFree:false, cost:"$95 (waivers available)", gradeMin:9, gradeMax:12,
+      deadlineLabel:"Closes in 5 days", soon:true, commitment:"6 weeks, evenings",
+      description:"Take one idea from sketch to a pitch in front of local founders. Teams that place receive a small seed grant to actually build it.",
+      tags:["Pitch practice","Seed grant","Team project"] }
+  ];
+
+  var TABS = [
+    { id:"explore", label:"Explore",  icon:ic.search },
+    { id:"map",     label:"Map",      icon:ic.map },
+    { id:"quiz",    label:"Quiz",     icon:ic.bulb },
+    { id:"saved",   label:"Saved",    icon:ic.bookmark },
+    { id:"orgs",    label:"For Orgs", icon:ic.building }
+  ];
+
+  var state = {
+    theme:"dark", mode:"app", tab:"explore", saved:{1:true}, filter:"All", q:"",
+    loaded:{}, detail:null, quizStep:0, quizPicks:{}, orgFree:false, orgDesc:""
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var body=$("body"), tabbar=$("tabbar"), brandbar=$("brandbar"), safehint=$("safehint");
+  var detail=$("detail"), dBody=$("dBody"), drawer=$("drawer"), scrim=$("scrim");
+
+  function savedCount(){ var n=0; for(var k in state.saved){ if(state.saved[k]) n++; } return n; }
+
+  function cardHTML(p){
+    var on = !!state.saved[p.id];
+    var chips = '<span class="chip">'+esc(p.category)+'</span>';
+    if(p.isFree) chips += '<span class="chip free">Free</span>';
+    if(p.soon)   chips += '<span class="chip soon">'+esc(p.deadlineLabel)+'</span>';
+    return '<article class="card" data-open="'+p.id+'">'+
+      '<button class="bm '+(on?'on':'')+'" data-save="'+p.id+'" aria-pressed="'+on+'" aria-label="Save '+esc(p.title)+'">'+svg(ic.bookmark,16)+'</button>'+
+      '<div class="chips">'+chips+'</div>'+
+      '<h3>'+esc(p.title)+'</h3>'+
+      '<div class="org">'+esc(p.organization)+'</div>'+
+      '<div class="meta">'+
+        '<span>'+svg(ic.pin,13)+esc(p.city)+'</span>'+
+        '<span>'+svg(ic.cap,13)+'Grades '+p.gradeMin+'\u2013'+p.gradeMax+'</span>'+
+        '<span>'+svg(ic.clock,13)+esc(p.commitment)+'</span>'+
+      '</div></article>';
+  }
+
+  function skeletons(n){
+    var h="";
+    for(var i=0;i<n;i++){
+      h += '<div class="skel"><div class="sk" style="width:34%;height:16px;border-radius:99px"></div>'+
+           '<div class="sk" style="width:82%;margin-top:13px"></div>'+
+           '<div class="sk" style="width:52%;margin-top:8px"></div>'+
+           '<div class="sk" style="width:66%;margin-top:15px;height:9px"></div></div>';
+    }
+    return h;
+  }
+
+  // ---------------- Explore (also carries the old Home content) ----------------
+  function screenExplore(){
+    if(!state.loaded.explore){
+      setTimeout(function(){ state.loaded.explore=true; if(state.tab==="explore") render(); }, 900);
+      return '<div class="pad" style="padding-top:6px">'+
+        '<div class="searchbar">'+svg(ic.search,17)+'<input placeholder="Search programs" disabled></div>'+
+        skeletons(4)+'</div>';
+    }
+    var soon = PROGRAMS.filter(function(p){ return p.soon; });
+    var list = PROGRAMS.filter(function(p){
+      var okCat = state.filter==="All" || p.category===state.filter;
+      var q = state.q.toLowerCase();
+      var okQ = !q || p.title.toLowerCase().indexOf(q)>-1 || p.organization.toLowerCase().indexOf(q)>-1;
+      return okCat && okQ;
+    });
+
+    var h = '<div class="pad fade" style="padding-top:6px">';
+
+    h += '<div style="background:var(--primary);color:var(--primary-fg);border-radius:var(--radius);padding:16px;margin-bottom:16px">'+
+           '<div class="eyebrow" style="color:inherit;opacity:.75">Closing soon</div>'+
+           '<div style="font-size:17px;font-weight:650;margin:7px 0 3px;letter-spacing:-.01em">'+soon.length+' deadlines this week</div>'+
+           '<div style="font-size:13px;opacity:.85;line-height:1.45">The Bridge apprenticeship closes in 3 days.</div>'+
+         '</div>';
+
+    h += '<div class="searchbar">'+svg(ic.search,17)+'<input id="q" placeholder="Search programs" value="'+esc(state.q)+'"></div>';
+    h += '<div class="filters">';
+    ["All"].concat(CATS).forEach(function(c){
+      h += '<button data-filter="'+esc(c)+'" aria-pressed="'+(state.filter===c)+'">'+esc(c)+'</button>';
+    });
+    h += '</div>';
+
+    if(!list.length){
+      h += '<div style="text-align:center;padding:44px 20px">'+
+             '<div style="color:var(--muted-fg);margin-bottom:12px">'+svg(ic.search,30)+'</div>'+
+             '<div style="font-size:15px;font-weight:650;margin-bottom:5px">No programs match that</div>'+
+             '<div style="font-size:13px;color:var(--muted-fg);line-height:1.5;margin-bottom:18px">Try a broader category, or clear the search.</div>'+
+             '<button class="btn ghost" data-clear="1" style="width:auto;padding:11px 20px;font-size:13.5px">Clear filters</button></div>';
+    } else {
+      h += '<div style="font-size:12.5px;color:var(--muted-fg);margin-bottom:11px;font-weight:500">'+list.length+' program'+(list.length===1?'':'s')+'</div>';
+      list.forEach(function(p){ h += cardHTML(p); });
+    }
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- Map ----------------
+  function screenMap(){
+    var dark = state.theme==="dark";
+    var land = dark ? "#16262B" : "#DDE7E5", road = dark ? "#1E353B" : "#EEF3F2",
+        block = dark ? "#132227" : "#D2E0DC", water = dark ? "#14282F" : "#C5D9DE";
+    var pins = [[86,168],[168,104],[248,196],[124,268],[214,318],[62,330]];
+    var teal = dark ? "#38B6B8" : "#248D8F";
+
+    var h = '<div class="fade"><div style="position:relative;height:340px;overflow:hidden">'+
+      '<svg viewBox="0 0 354 340" width="100%" height="100%" style="display:block">'+
+      '<rect width="354" height="340" fill="'+land+'"/>'+
+      '<path d="M-10 108 H364 M-10 232 H364 M96 -10 V352 M242 -10 V352" stroke="'+road+'" stroke-width="17"/>'+
+      '<path d="M-10 168 L364 92" stroke="'+road+'" stroke-width="12"/>'+
+      '<rect x="12" y="120" width="70" height="98" fill="'+block+'"/>'+
+      '<rect x="256" y="240" width="86" height="92" fill="'+block+'"/>'+
+      '<path d="M0 300 Q90 268 180 300 T354 288 V340 H0 Z" fill="'+water+'"/>';
+    pins.forEach(function(p,i){
+      h += '<g transform="translate('+p[0]+','+p[1]+')">'+
+             '<ellipse cy="2" rx="8" ry="3" fill="rgba(0,0,0,.18)"/>'+
+             '<path d="M0 0 C -9 -12 -13 -17 -13 -23 a13 13 0 1 1 26 0 c0 6 -4 11 -13 23z" fill="'+(i===0?"#C2410C":teal)+'"/>'+
+             '<circle cy="-23" r="5" fill="#fff"/></g>';
+    });
+    h += '</svg>'+
+      '<div style="position:absolute;top:12px;left:16px;right:16px" class="searchbar">'+svg(ic.search,17)+'<input placeholder="Search this area" disabled></div></div>';
+
+    h += '<div style="background:var(--background);border-radius:20px 20px 0 0;margin-top:-20px;position:relative;padding:9px 0 0">'+
+           '<div style="width:38px;height:4px;border-radius:99px;background:var(--border);margin:0 auto 13px"></div>'+
+           '<div class="pad"><div class="eyebrow" style="margin-bottom:11px">6 programs in this area</div>'+
+           cardHTML(PROGRAMS[1]) + cardHTML(PROGRAMS[5]) + '</div></div>';
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- Quiz (mirrors the live screen) ----------------
+  var QUIZ = [
+    { key:"interests", title:"What are you into?", sub:"Pick all that apply \u2014 the more you choose, the better we can match.",
+      options:CATS },
+    { key:"time", title:"How much time do you have?", sub:"We\u2019ll only show programs that actually fit your schedule.",
+      options:["A few hours a week","Weekends only","A full summer","School breaks","Evenings","Flexible"] },
+    { key:"goal", title:"What would make this worth it?", sub:"Pick what matters most \u2014 this shapes what we surface first.",
+      options:["Getting paid","A portfolio piece","Meeting people","College credit","A certification","Service hours"] }
+  ];
+
+  function quizPicked(key){ return state.quizPicks[key] || []; }
+
+  function screenQuiz(){
+    if(state.quizStep >= QUIZ.length){
+      var picks = quizPicked("interests");
+      var matches = PROGRAMS.filter(function(p){ return picks.indexOf(p.category)>-1; });
+      if(matches.length < 2) matches = PROGRAMS.slice(0,3);
+      matches = matches.slice(0,4);
+      var h = '<div class="pad fade" style="padding-top:6px">'+
+        '<div style="text-align:center;padding:20px 8px 20px">'+
+          '<div class="pill">'+svg(ic.spark,16)+'Personalized for you</div>'+
+          '<div style="font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin:16px 0 8px">Your best matches</div>'+
+          '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.55">'+matches.length+' programs line up with what you picked.</div>'+
+        '</div>';
+      matches.forEach(function(p){ h += cardHTML(p); });
+      h += '<button class="btn ghost" data-quiz="reset" style="margin-top:6px">Retake the quiz</button>';
+      return h + '</div><div style="height:18px"></div>';
+    }
+
+    var step = QUIZ[state.quizStep];
+    var picked = quizPicked(step.key);
+
+    var h = '<div class="pad fade" style="padding-top:6px">';
+    h += '<div style="text-align:center;padding:14px 4px 0">'+
+           '<div class="pill">'+svg(ic.spark,16)+'Personalized for you</div>'+
+           '<div style="font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:16px 0 10px">Find your perfect match</div>'+
+           '<div style="font-size:14px;color:var(--muted-fg);line-height:1.5">Answer '+QUIZ.length+' quick questions and we\u2019ll show you the best programs for you.</div>'+
+         '</div>';
+
+    h += '<div class="dots">';
+    for(var i=0;i<QUIZ.length;i++){ h += '<i class="'+(i===state.quizStep?'on':'')+'"></i>'; }
+    h += '</div>';
+
+    h += '<div class="quizcard">'+
+           '<div style="font-size:22px;font-weight:700;letter-spacing:-.025em;margin-bottom:7px">'+esc(step.title)+'</div>'+
+           '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.5;margin-bottom:18px">'+esc(step.sub)+'</div>'+
+           '<div class="optgrid">';
+    step.options.forEach(function(o){
+      var on = picked.indexOf(o)>-1;
+      h += '<button class="opt" data-pick="'+esc(o)+'" data-key="'+esc(step.key)+'" aria-pressed="'+on+'">'+esc(o)+'</button>';
+    });
+    h += '</div>'+
+         '<button class="btn" data-quiz="next" '+(picked.length?'':'disabled')+'>Continue \u2192</button>'+
+         (picked.length ? '' : '<div style="text-align:center;font-size:12px;color:var(--muted-fg);margin-top:11px">Pick at least one to continue</div>')+
+       '</div>';
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- Saved ----------------
+  function screenSaved(){
+    var list = PROGRAMS.filter(function(p){ return state.saved[p.id]; });
+    if(!list.length){
+      return '<div class="pad fade" style="text-align:center;padding-top:64px">'+
+        '<div style="color:var(--muted-fg);margin-bottom:14px">'+svg(ic.bookmark,32)+'</div>'+
+        '<div style="font-size:15.5px;font-weight:650;margin-bottom:6px">Nothing saved yet</div>'+
+        '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.55;max-width:250px;margin:0 auto 20px">Tap the bookmark on any program and it lands here, with its deadline.</div>'+
+        '<button class="btn" data-tab="explore" style="width:auto;padding:12px 22px;font-size:14px">Browse programs</button></div>';
+    }
+    var h = '<div class="pad fade" style="padding-top:6px">'+
+      '<div style="font-size:12.5px;color:var(--muted-fg);margin-bottom:11px;font-weight:500">'+list.length+' saved</div>';
+    list.forEach(function(p){ h += cardHTML(p); });
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- For Orgs ----------------
+  function screenOrgs(){
+    var feats = [
+      [ic.target,"Targeted Reach","Connect directly with motivated Bay Area students"],
+      [ic.check,"Free to List","No cost to submit \u2014 we review all programs for quality"],
+      [ic.bolt,"Quick Review","Most submissions are reviewed within 48 hours"]
+    ];
+    var grades = [9,10,11,12];
+
+    var h = '<div class="pad fade" style="padding-top:6px">';
+    h += '<div style="text-align:center;padding:12px 4px 22px">'+
+           '<div class="pill">For Organizations</div>'+
+           '<div style="font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:16px 0 10px">List Your Program on BayReach</div>'+
+           '<div style="font-size:14px;color:var(--muted-fg);line-height:1.55">Reach thousands of Bay Area high school students looking for internships, camps, scholarships, and more. Submissions are reviewed and approved by our team.</div>'+
+         '</div>';
+
+    feats.forEach(function(f){
+      h += '<div class="feat"><span class="ic">'+svg(f[0],19)+'</span><div><h4>'+esc(f[1])+'</h4><p>'+esc(f[2])+'</p></div></div>';
+    });
+
+    h += '<div class="card" style="cursor:default;padding:18px;margin-top:16px">'+
+           '<div class="sectionhead"><span class="ic">'+svg(ic.building,18)+'</span>Organization &amp; Contact</div>'+
+           '<div class="field"><label>Organization Name <span class="req">*</span></label><input class="inp" placeholder="e.g. Oakland STEM Alliance"></div>'+
+           '<div class="field"><label>Your Name <span class="req">*</span></label><input class="inp" placeholder="First and last name"></div>'+
+           '<div class="field" style="margin-bottom:0"><label>Contact Email <span class="req">*</span></label><input class="inp" placeholder="you@organization.org"></div>'+
+         '</div>';
+
+    h += '<div class="card" style="cursor:default;padding:18px">'+
+           '<div class="sectionhead"><span class="ic">'+svg(ic.bulb,18)+'</span>Program Details</div>'+
+           '<div class="field"><label>Description</label>'+
+             '<textarea class="inp" id="odesc" maxlength="5000" placeholder="Describe your program \u2014 what students will do, learn, and gain. Be specific!">'+esc(state.orgDesc)+'</textarea>'+
+             '<div class="counter">'+state.orgDesc.length+'/5000 characters</div></div>'+
+           '<div class="field" style="margin-bottom:0"><label>Application / Program URL <span class="req">*</span></label><input class="inp" placeholder="https://"></div>'+
+         '</div>';
+
+    h += '<div class="card" style="cursor:default;padding:18px">'+
+           '<div class="sectionhead"><span class="ic">'+svg(ic.pin,18)+'</span>Logistics</div>'+
+           '<div class="row2">'+
+             '<div class="field"><label>Grade Min</label><select class="inp">'+grades.map(function(g){return '<option'+(g===9?' selected':'')+'>Grade '+g+'</option>';}).join("")+'</select></div>'+
+             '<div class="field"><label>Grade Max</label><select class="inp">'+grades.map(function(g){return '<option'+(g===12?' selected':'')+'>Grade '+g+'</option>';}).join("")+'</select></div>'+
+           '</div>'+
+           '<div class="field"><label>Application Deadline</label><input class="inp" type="date"></div>'+
+           '<div class="toggle"><button class="tswitch" id="freeToggle" aria-pressed="'+state.orgFree+'" aria-label="This program is free"></button>'+
+             '<span style="font-size:13.5px;font-weight:600">This program is free</span></div>'+
+           '<div class="field"><input class="inp" placeholder="Cost (e.g. $200, free with aid)" '+(state.orgFree?'disabled style="opacity:.5"':'')+'></div>'+
+           '<div class="row2">'+
+             '<div class="field" style="margin-bottom:0"><label>Start Date</label><input class="inp" type="date"></div>'+
+             '<div class="field" style="margin-bottom:0"><label>End Date</label><input class="inp" type="date"></div>'+
+           '</div>'+
+         '</div>';
+
+    h += '<div class="note"><span class="ic">'+svg(ic.info,17)+'</span><span>By submitting, you confirm this program is legitimate, free or low-cost for Bay Area high school students, and that you\u2019re authorized to list it.</span></div>';
+    h += '<button class="btn" id="orgSubmit">Submit for review</button>';
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- Detail ----------------
+  function openDetail(id){
+    var p = PROGRAMS.filter(function(x){ return x.id===id; })[0];
+    if(!p) return;
+    state.detail = p;
+    $("dTitle").textContent = p.title.length>26 ? p.title.slice(0,26)+"\u2026" : p.title;
+    $("dSub").textContent = p.organization;
+    var on = !!state.saved[p.id];
+    $("dSave").style.background = on ? "var(--primary)" : "var(--card)";
+    $("dSave").style.color = on ? "var(--primary-fg)" : "var(--foreground)";
+    $("dSave").setAttribute("aria-pressed", String(on));
+
+    var chips = '<span class="chip">'+esc(p.category)+'</span><span class="chip">'+esc(p.type)+'</span>';
+    if(p.isFree) chips += '<span class="chip free">Free</span>';
+    if(p.soon)   chips += '<span class="chip soon">'+esc(p.deadlineLabel)+'</span>';
+
+    var rows = [
+      ["Deadline", p.deadlineLabel, ic.cal],
+      ["Commitment", p.commitment, ic.clock],
+      ["Eligibility", "Grades "+p.gradeMin+"\u2013"+p.gradeMax, ic.cap],
+      ["Location", p.city+", CA", ic.pin],
+      ["Cost", p.isFree ? "Free" : p.cost, ic.building]
+    ];
+
+    var h = '<div class="pad" style="padding-top:6px">';
+    h += '<div class="chips" style="margin-bottom:12px">'+chips+'</div>';
+    h += '<div style="font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.25;margin-bottom:5px">'+esc(p.title)+'</div>';
+    h += '<div style="font-size:13.5px;color:var(--muted-fg);font-weight:500;margin-bottom:18px">'+esc(p.organization)+'</div>';
+    h += '<div style="font-size:14.5px;line-height:1.62;margin-bottom:22px">'+esc(p.description)+'</div>';
+    h += '<div style="background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px">';
+    rows.forEach(function(r,i){
+      h += '<div style="display:flex;align-items:center;gap:11px;padding:13px 15px;'+(i?'border-top:1px solid var(--card-border)':'')+'">'+
+             '<span style="color:var(--muted-fg)">'+svg(r[2],17)+'</span>'+
+             '<span style="font-size:13px;color:var(--muted-fg);flex:1">'+esc(r[0])+'</span>'+
+             '<span style="font-size:13.5px;font-weight:600;text-align:right">'+esc(r[1])+'</span></div>';
+    });
+    h += '</div>';
+    h += '<div class="eyebrow" style="margin-bottom:10px">What you get</div><div class="chips" style="margin-bottom:22px">';
+    p.tags.forEach(function(t){ h += '<span class="chip">'+esc(t)+'</span>'; });
+    h += '</div>';
+    h += '<div style="font-size:12px;color:var(--muted-fg);line-height:1.55;padding-bottom:8px">Applications are handled on the organization\u2019s own site. BayReach links out rather than collecting your application.</div>';
+
+    dBody.innerHTML = h + '</div><div style="height:12px"></div>';
+    dBody.scrollTop = 0;
+    detail.classList.add("open");
+  }
+  function closeDetail(){ detail.classList.remove("open"); state.detail=null; }
+
+  // ---------------- Shell ----------------
+  function renderShell(){
+    var app = state.mode==="app";
+    tabbar.style.display = app ? "flex" : "none";
+    safehint.style.display = app ? "none" : "grid";
+    $("hamburger").style.display = app ? "none" : "grid";
+    detail.querySelector(".actionbar").style.paddingBottom = app ? "calc(12px + var(--safe-bottom))" : "12px";
+
+    $("themeBtn").innerHTML = svg(state.theme==="dark" ? ic.sun : ic.moon, 19);
+
+    if(app){
+      var n = savedCount();
+      tabbar.innerHTML = TABS.map(function(t){
+        var cur = state.tab===t.id;
+        return '<button data-tab="'+t.id+'" '+(cur?'aria-current="page"':'')+'>'+
+                 '<span class="dot"></span>'+svg(t.icon,21)+
+                 (t.id==="saved" && n ? '<span class="badge">'+n+'</span>' : '')+
+                 '<span>'+t.label+'</span></button>';
+      }).join("");
+    } else {
+      $("drawerNav").innerHTML = TABS.map(function(t){
+        return '<a href="#" data-tab="'+t.id+'">'+svg(t.icon,20)+t.label+'</a>';
+      }).join("");
+    }
+  }
+
+  function footerHTML(){
+    return '<div class="footer">'+
+      '<div class="fbrand">BayReach</div>'+
+      '<p>Discover free and low-cost opportunities for high school students across the Bay Area. Connect, grow, and build your future.</p>'+
+      '<div class="fcols">'+
+        '<div><h4>Explore</h4><a href="#">Search Programs</a><a href="#">Interactive Map</a><a href="#">Get Recommendations</a></div>'+
+        '<div><h4>Organizations</h4><a href="#">Submit a Program</a><a href="#">Partner With Us</a><a href="#">Contact</a></div>'+
+      '</div>'+
+      '<div class="fbottom">\u00A9 2026 BayReach</div></div>';
+  }
+
+  function render(){
+    renderShell();
+    var h = "";
+    if(state.tab==="explore")      h += screenExplore();
+    else if(state.tab==="map")     h += screenMap();
+    else if(state.tab==="quiz")    h += screenQuiz();
+    else if(state.tab==="saved")   h += screenSaved();
+    else                           h += screenOrgs();
+
+    if(state.mode==="web") h += footerHTML();
+    body.innerHTML = h;
+
+    var q = $("q");
+    if(q){
+      q.addEventListener("input", function(e){
+        state.q = e.target.value;
+        var pos = e.target.selectionStart;
+        render();
+        var nq = $("q");
+        if(nq){ nq.focus(); nq.setSelectionRange(pos,pos); }
+      });
+    }
+    var od = $("odesc");
+    if(od){
+      od.addEventListener("input", function(e){
+        state.orgDesc = e.target.value;
+        var c = od.parentNode.querySelector(".counter");
+        if(c) c.textContent = state.orgDesc.length + "/5000 characters";
+      });
+    }
+  }
+
+  // ---------------- Events ----------------
+  document.addEventListener("click", function(e){
+    var t;
+
+    if((t = e.target.closest("[data-save]"))){
+      e.stopPropagation();
+      var sid = Number(t.getAttribute("data-save"));
+      state.saved[sid] = !state.saved[sid];
+      render();
+      return;
+    }
+    if((t = e.target.closest("[data-tab]"))){
+      e.preventDefault();
+      state.tab = t.getAttribute("data-tab");
+      closeDetail(); closeDrawer(); body.scrollTop = 0; render();
+      return;
+    }
+    if((t = e.target.closest("[data-filter]"))){
+      state.filter = t.getAttribute("data-filter"); render(); return;
+    }
+    if(e.target.closest("[data-clear]")){ state.filter="All"; state.q=""; render(); return; }
+
+    if((t = e.target.closest("[data-pick]"))){
+      var key = t.getAttribute("data-key"), val = t.getAttribute("data-pick");
+      var arr = state.quizPicks[key] || (state.quizPicks[key] = []);
+      var idx = arr.indexOf(val);
+      if(idx>-1) arr.splice(idx,1); else arr.push(val);
+      render();
+      return;
+    }
+    if((t = e.target.closest("[data-quiz]"))){
+      if(t.getAttribute("data-quiz")==="reset"){ state.quizStep=0; state.quizPicks={}; }
+      else state.quizStep++;
+      body.scrollTop = 0; render();
+      return;
+    }
+    if((t = e.target.closest("[data-open]"))){ openDetail(Number(t.getAttribute("data-open"))); return; }
+  });
+
+  // These two live inside re-rendered markup, so bind them by delegation.
+  document.addEventListener("click", function(e){
+    if(e.target.closest("#freeToggle")){ state.orgFree = !state.orgFree; render(); }
+    if(e.target.closest("#orgSubmit")){
+      var b = e.target.closest("#orgSubmit"), old = b.textContent;
+      b.textContent = "Submitted \u2014 we\u2019ll review within 48 hours";
+      setTimeout(function(){ if(b) b.textContent = old; }, 1800);
+    }
+  });
+
+  $("backBtn").addEventListener("click", closeDetail);
+  $("dSave").addEventListener("click", function(){
+    if(!state.detail) return;
+    state.saved[state.detail.id] = !state.saved[state.detail.id];
+    openDetail(state.detail.id); render();
+  });
+  $("dApply").addEventListener("click", function(){
+    var b = $("dApply"), old = b.textContent;
+    b.textContent = "Opening organization site\u2026";
+    setTimeout(function(){ b.textContent = old; }, 1400);
+  });
+
+  function openDrawer(){ drawer.classList.add("open"); scrim.classList.add("open"); }
+  function closeDrawer(){ drawer.classList.remove("open"); scrim.classList.remove("open"); }
+  $("hamburger").addEventListener("click", openDrawer);
+  scrim.addEventListener("click", closeDrawer);
+
+  body.addEventListener("scroll", function(){
+    brandbar.classList.toggle("scrolled", body.scrollTop > 6);
+  });
+
+  $("themeBtn").addEventListener("click", function(){
+    state.theme = state.theme==="dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", state.theme);
+    render();
+  });
+
+  function setMode(m){
+    state.mode = m;
+    $("mAppBtn").setAttribute("aria-pressed", String(m==="app"));
+    $("mWebBtn").setAttribute("aria-pressed", String(m==="web"));
+    closeDetail(); closeDrawer(); body.scrollTop = 0; render();
+  }
+  $("mAppBtn").addEventListener("click", function(){ setMode("app"); });
+  $("mWebBtn").addEventListener("click", function(){ setMode("web"); });
+
+  function tick(){
+    var d = new Date(), hh = d.getHours()%12 || 12;
+    $("clock").textContent = hh + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+  tick(); setInterval(tick, 20000);
+
+  document.documentElement.setAttribute("data-theme", state.theme);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -132,7 +132,8 @@
   .tabbar button{
     flex:1;border:0;background:transparent;cursor:pointer;font:inherit;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    color:var(--muted-fg);font-size:10px;font-weight:600;padding-top:7px;position:relative;
+    color:var(--muted-fg);font-size:9.5px;font-weight:600;padding-top:7px;position:relative;
+    white-space:nowrap;letter-spacing:-.01em;
     transition:color .16s ease;
   }
   .tabbar button[aria-current="page"]{color:var(--primary);}
@@ -236,6 +237,34 @@
   .mmbar{height:6px;border-radius:99px;background:var(--muted);overflow:hidden;margin:10px 0 13px;}
   .mmbar i{display:block;height:100%;background:var(--primary);border-radius:99px;transition:width .5s cubic-bezier(.2,.6,.2,1);}
   .chip.alt{background:var(--muted);color:var(--muted-fg);}
+
+  /* Home / Mission */
+  .hero{
+    position:relative;overflow:hidden;text-align:center;
+    background:var(--primary-soft);border-radius:22px;padding:26px 18px 24px;margin-bottom:18px;
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;pointer-events:none;color:var(--primary);opacity:.16;
+    background-image:radial-gradient(currentColor 1.1px,transparent 1.1px);background-size:15px 15px;
+  }
+  .hero > *{position:relative;}
+  .hero h2{margin:15px 0 10px;font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1.12;}
+  .hero h2 em{font-style:normal;color:var(--primary);display:block;}
+  .hero p{margin:0;font-size:13.5px;line-height:1.55;color:var(--muted-fg);}
+  button.searchbar{width:100%;font:inherit;font-size:14.5px;text-align:left;cursor:pointer;margin:18px 0 12px;}
+  .popular{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:center;}
+  .popular .lbl{font-size:12px;font-weight:600;color:var(--muted-fg);}
+  .popular button{
+    font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:7px 14px;border-radius:99px;
+    border:1px solid var(--card-border);background:var(--card);color:var(--foreground);transition:all .15s ease;
+  }
+  .popular button:active{border-color:var(--primary);color:var(--primary);}
+  .mission h4{margin:12px 0 9px;font-size:19px;font-weight:750;letter-spacing:-.025em;line-height:1.25;}
+  .mission p{margin:0 0 12px;font-size:13.5px;line-height:1.65;color:var(--muted-fg);}
+  .mission p.lead{color:var(--foreground);font-weight:500;}
+  .mission ul{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:11px;}
+  .mission li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;}
+  .mission li .ic{color:var(--primary);flex:none;margin-top:1px;}
 
   /* Form controls for the For Orgs screen */
   .field{margin-bottom:15px;}
@@ -384,6 +413,7 @@
     sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'/*spark*/,
+    home:'<path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
     compass:'<circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/>'
   };
   function svg(p,s){ s=s||19; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'; }
@@ -394,15 +424,33 @@
   var T = {
     en: {
       stageSub:"Tap the sun/moon to switch themes, or EN/ES to switch language.",
-      caption:"Six tabs — Major Matcher is new. Program data is placeholder — see the note in chat.",
+      caption:"One quiz now runs the program questions straight into Major Matcher. Program data is placeholder — see the note in chat.",
       modeApp:"App shell", modeWeb:"Current website",
 
-      tab_explore:"Explore", tab_map:"Map", tab_quiz:"Quiz", tab_majors:"Majors", tab_saved:"Saved", tab_orgs:"For Orgs",
+      tab_home:"Home", tab_explore:"Explore", tab_map:"Map", tab_quiz:"Quiz", tab_majors:"Majors", tab_saved:"Saved", tab_orgs:"For Orgs",
 
       ariaTheme:"Switch theme", ariaMenu:"Open menu", ariaBack:"Back",
       ariaSaveProgram:"Save program", saveAria:"Save", navMain:"Main", menuLabel:"Menu",
 
       searchPrograms:"Search programs", searchArea:"Search this area",
+
+      homePill:"For Bay Area High School Students",
+      homeH1:"Find your next", homeH2:"big opportunity.",
+      homeSub:"Discover free and low-cost internships, summer programs, and volunteer opportunities across the Bay Area.",
+      homeSearchPh:"Search for stem camps, arts, leadership\u2026",
+      popularLbl:"Popular:",
+      popInternship:"internship", popVolunteer:"volunteer", popStem:"stem camp",
+      homeStart:"Not sure where to start?",
+      homeQuizCta:"Take the 4-question quiz",
+      homeMajorCta:"Try Major Matcher",
+      missionEyebrow:"Our mission",
+      missionTitle:"We built this for students like you.",
+      missionP1:"The best opportunities around the Bay are free \u2014 but they\u2019re scattered across dozens of sites, buried in flyers, or passed along by word of mouth. They reach the students who already have someone telling them where to look.",
+      missionP2:"We created BayReach to help young, curious people like you find them without needing an inside connection. No counselor, no cost, no catch.",
+      missionB1:"Free and low-cost programs only",
+      missionB2:"Full English and Spanish, everywhere in the app",
+      missionB3:"Browse freely \u2014 no account, no application collected here",
+      missionCta:"Start exploring programs \u2192",
       all:"All", free:"Free", grades:"Grades", programWord:"program",
       closingSoon:"Closing soon", deadlinesWeek:"{n} deadlines this week",
       bridgeNote:"The Bridge apprenticeship closes in 3 days.",
@@ -415,6 +463,13 @@
       quizTitle:"Find your perfect match",
       quizIntro:"Answer {n} quick questions and we’ll show you the best programs for you.",
       continueBtn:"Continue →", pickOne:"Pick at least one to continue",
+      skipBtn:"Skip →", qWord:"Question", ofWord:"of",
+      partPrograms:"Program Finder",
+      q4t:"Where are you located?",
+      q4s:"We\u2019ll prioritize opportunities near you.",
+      skipCity:"Or skip to see all Bay Area programs",
+      progSectionTitle:"Programs for you",
+      progSectionSub:"Open right now, matched to your grade, city, and schedule.",
       q0t:"What grade are you in?",
       q0s:"So we only show programs you can actually apply to right now.",
       gradeFilterNote:"Only showing programs open to {n}.",
@@ -503,15 +558,33 @@
     },
     es: {
       stageSub:"Toca el sol/luna para cambiar el tema, o EN/ES para cambiar el idioma.",
-      caption:"Seis pestañas — Major Matcher es nueva. Los datos de los programas son de ejemplo — consulta la nota en el chat.",
+      caption:"Ahora un solo quiz enlaza las preguntas de programas con Major Matcher. Los datos de los programas son de ejemplo — consulta la nota en el chat.",
       modeApp:"Vista de app", modeWeb:"Sitio web actual",
 
-      tab_explore:"Explorar", tab_map:"Mapa", tab_quiz:"Quiz", tab_majors:"Carreras", tab_saved:"Guardados", tab_orgs:"Para Orgs",
+      tab_home:"Inicio", tab_explore:"Explorar", tab_map:"Mapa", tab_quiz:"Quiz", tab_majors:"Carreras", tab_saved:"Guardados", tab_orgs:"Para Orgs",
 
       ariaTheme:"Cambiar tema", ariaMenu:"Abrir menú", ariaBack:"Atrás",
       ariaSaveProgram:"Guardar programa", saveAria:"Guardar", navMain:"Principal", menuLabel:"Menú",
 
       searchPrograms:"Buscar programas", searchArea:"Buscar en esta zona",
+
+      homePill:"Para estudiantes de preparatoria del \u00c1rea de la Bah\u00eda",
+      homeH1:"Encuentra tu pr\u00f3xima", homeH2:"gran oportunidad.",
+      homeSub:"Descubre pr\u00e1cticas, programas de verano y voluntariados gratuitos o de bajo costo en toda el \u00c1rea de la Bah\u00eda.",
+      homeSearchPh:"Busca campamentos STEM, arte, liderazgo\u2026",
+      popularLbl:"Populares:",
+      popInternship:"pr\u00e1cticas", popVolunteer:"voluntariado", popStem:"campamento STEM",
+      homeStart:"\u00bfNo sabes por d\u00f3nde empezar?",
+      homeQuizCta:"Haz el quiz de 4 preguntas",
+      homeMajorCta:"Prueba Major Matcher",
+      missionEyebrow:"Nuestra misi\u00f3n",
+      missionTitle:"Creamos esto para estudiantes como t\u00fa.",
+      missionP1:"Las mejores oportunidades del \u00c1rea de la Bah\u00eda son gratuitas \u2014 pero est\u00e1n repartidas en decenas de sitios, perdidas en volantes o se pasan de boca en boca. Llegan a los estudiantes que ya tienen a alguien que les dice d\u00f3nde buscar.",
+      missionP2:"Creamos BayReach para ayudar a j\u00f3venes curiosos como t\u00fa a encontrarlas sin necesitar un contacto por dentro. Sin consejero, sin costo, sin trampa.",
+      missionB1:"Solo programas gratuitos o de bajo costo",
+      missionB2:"Todo en ingl\u00e9s y espa\u00f1ol, en toda la app",
+      missionB3:"Navega libremente \u2014 sin cuenta; aqu\u00ed no se recibe tu solicitud",
+      missionCta:"Empezar a explorar programas \u2192",
       all:"Todos", free:"Gratis", grades:"Grados", programWord:"programa",
       closingSoon:"Cierran pronto", deadlinesWeek:"{n} fechas límite esta semana",
       bridgeNote:"El aprendizaje de Bridge cierra en 3 días.",
@@ -524,6 +597,13 @@
       quizTitle:"Encuentra tu programa ideal",
       quizIntro:"Responde {n} preguntas rápidas y te mostraremos los mejores programas para ti.",
       continueBtn:"Continuar →", pickOne:"Elige al menos una para continuar",
+      skipBtn:"Saltar →", qWord:"Pregunta", ofWord:"de",
+      partPrograms:"Buscador de programas",
+      q4t:"\u00bfD\u00f3nde vives?",
+      q4s:"Daremos prioridad a las oportunidades cerca de ti.",
+      skipCity:"O s\u00e1ltalo para ver todos los programas del \u00c1rea de la Bah\u00eda",
+      progSectionTitle:"Programas para ti",
+      progSectionSub:"Abiertos ahora, seg\u00fan tu grado, tu ciudad y tu disponibilidad.",
       q0t:"\u00bfEn qu\u00e9 grado est\u00e1s?",
       q0s:"As\u00ed solo te mostramos programas a los que puedes aplicar ahora mismo.",
       gradeFilterNote:"Solo mostramos programas abiertos a {n}.",
@@ -747,6 +827,7 @@
   ];
 
   var TABS = [
+    { id:"home",    key:"tab_home",    icon:ic.home },
     { id:"explore", key:"tab_explore", icon:ic.search },
     { id:"map",     key:"tab_map",     icon:ic.map },
     { id:"quiz",    key:"tab_quiz",    icon:ic.bulb },
@@ -756,7 +837,7 @@
   ];
 
   var state = {
-    theme:"dark", lang:"en", mode:"app", tab:"explore", saved:{1:true}, filter:"All", q:"",
+    theme:"dark", lang:"en", mode:"app", tab:"home", saved:{1:true}, filter:"All", q:"",
     loaded:{}, detail:null, quizStep:0, quizPicks:{}, mmStep:-1, mmPicks:{}, orgFree:false, orgDesc:""
   };
 
@@ -793,6 +874,47 @@
            '<div class="sk" style="width:66%;margin-top:15px;height:9px"></div></div>';
     }
     return h;
+  }
+
+  // ---------------- Home / Mission ----------------
+  // The landing screen: the hero from the marketing site, then the mission
+  // that explains why the app exists. Popular chips reuse the Explore filter.
+  function screenHome(){
+    var pops = [["popInternship","Internships"],["popVolunteer","Community Service"],["popStem","STEM"]];
+
+    var h = '<div class="pad fade" style="padding-top:6px">';
+
+    h += '<section class="hero">'+
+           '<div class="pill">'+esc(t("homePill"))+'</div>'+
+           '<h2>'+esc(t("homeH1"))+'<em>'+esc(t("homeH2"))+'</em></h2>'+
+           '<p>'+esc(t("homeSub"))+'</p>'+
+           '<button class="searchbar" data-tab="explore">'+svg(ic.search,17)+
+             '<span style="color:var(--muted-fg)">'+esc(t("homeSearchPh"))+'</span></button>'+
+           '<div class="popular"><span class="lbl">'+esc(t("popularLbl"))+'</span>'+
+             pops.map(function(c){ return '<button data-go="'+esc(c[1])+'">'+esc(t(c[0]))+'</button>'; }).join("")+
+           '</div>'+
+         '</section>';
+
+    h += '<div class="eyebrow" style="margin-bottom:10px">'+esc(t("homeStart"))+'</div>';
+    h += '<div class="feat" data-tab="quiz" style="cursor:pointer"><span class="ic">'+svg(ic.bulb,19)+'</span>'+
+           '<div><h4>'+esc(t("homeQuizCta"))+'</h4><p>'+esc(t("quizIntro", QUIZ.length))+'</p></div></div>';
+    h += '<div class="feat" data-tab="majors" style="cursor:pointer"><span class="ic">'+svg(ic.compass,19)+'</span>'+
+           '<div><h4>'+esc(t("homeMajorCta"))+'</h4><p>'+esc(t("mmIntroSub"))+'</p></div></div>';
+
+    h += '<section class="card mission" style="cursor:default;padding:20px;margin-top:18px">'+
+           '<div class="eyebrow">'+esc(t("missionEyebrow"))+'</div>'+
+           '<h4>'+esc(t("missionTitle"))+'</h4>'+
+           '<p class="lead">'+esc(t("missionP1"))+'</p>'+
+           '<p>'+esc(t("missionP2"))+'</p>'+
+           '<ul>'+
+             ['missionB1','missionB2','missionB3'].map(function(k){
+               return '<li><span class="ic">'+svg(ic.check,17)+'</span><span>'+esc(t(k))+'</span></li>';
+             }).join("")+
+           '</ul>'+
+         '</section>';
+
+    h += '<button class="btn" data-tab="explore" style="margin-top:16px">'+esc(t("missionCta"))+'</button>';
+    return h + '</div><div style="height:18px"></div>';
   }
 
   // ---------------- Explore (also carries the old Home content) ----------------
@@ -897,8 +1019,15 @@
   }
   function gradeFits(p, g){ return g == null || (g >= p.gradeMin && g <= p.gradeMax); }
 
+  // City names are the same in both languages, but keep the pair shape so the
+  // renderer and stored answers stay consistent with every other option list.
+  var CITIES = ["Oakland","San Francisco","San Jose","Berkeley","Fremont","Alameda",
+                "Richmond","Hayward","Palo Alto","Sunnyvale","Santa Clara","Daly City",
+                "San Mateo","Redwood City"].map(function(c){ return [c,c]; });
+
   var QUIZ = [
     { key:"grade", tk:"q0t", sk:"q0s", single:true, options:GRADES },
+    { key:"city", tk:"q4t", sk:"q4s", single:true, skip:true, skipKey:"skipCity", options:CITIES },
     { key:"interests", tk:"q1t", sk:"q1s", options:CATS },
     { key:"time", tk:"q2t", sk:"q2s", options:[
       ["A few hours a week","Unas horas por semana"],
@@ -920,60 +1049,143 @@
 
   function quizPicked(key){ return state.quizPicks[key] || []; }
 
-  function screenQuiz(){
-    if(state.quizStep >= QUIZ.length){
-      var picks = quizPicked("interests");
-      var g = studentGrade();
-      var eligible = PROGRAMS.filter(function(p){ return gradeFits(p, g); });
-      var matches = eligible.filter(function(p){ return picks.indexOf(p.category)>-1; });
-      var narrowed = false;
-      if(matches.length < 2){
-        narrowed = matches.length > 0 || picks.length > 0;
-        matches = eligible.length ? eligible : PROGRAMS;
-      }
-      matches = matches.slice(0,4);
-      var h = '<div class="pad fade" style="padding-top:6px">'+
-        '<div style="text-align:center;padding:20px 8px 20px">'+
-          '<div class="pill">'+svg(ic.spark,16)+esc(t("personalized"))+'</div>'+
-          '<div style="font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin:16px 0 8px">'+esc(t("matchesTitle"))+'</div>'+
-          '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.55">'+esc(t("matchesSub", matches.length))+'</div>'+
-        '</div>';
-      if(g != null){
-        var gl = gradeLabel(quizPicked("grade")[0]);
-        h += '<div class="note" style="margin-bottom:14px"><span class="ic">'+svg(narrowed?ic.info:ic.cap,17)+'</span>'+
-             '<span>'+esc(t(narrowed ? "noGradeMatch" : "gradeFilterNote", gl))+'</span></div>';
-      }
-      matches.forEach(function(p){ h += cardHTML(p); });
-      h += '<button class="btn ghost" data-quiz="reset" style="margin-top:6px">'+esc(t("retake"))+'</button>';
-      return h + '</div><div style="height:18px"></div>';
-    }
+  // ---- One continuous quiz: the program questions, then Major Matcher ----
+  // Program answers stay in state.quizPicks and major answers in state.mmPicks,
+  // so matchPrograms() and mmResults() keep working untouched.
+  function totalQ(){ return QUIZ.length + MMQ.length; }
 
-    var step = QUIZ[state.quizStep];
-    var picked = quizPicked(step.key);
+  function stepDef(i){
+    if(i < QUIZ.length){
+      var q = QUIZ[i];
+      return { q:q, bag:"quiz", picked:quizPicked(q.key), sub:t(q.sk),
+               max:(q.single ? 1 : 0), wide:false, major:false,
+               skip:!!q.skip, skipKey:q.skipKey };
+    }
+    var m = MMQ[i - QUIZ.length];
+    return { q:m, bag:"mm", picked:mmPicked(m.key), sub:t(m.hint),
+             max:m.max, wide:!!m.wide, major:true, skip:false };
+  }
+
+  function screenQuiz(){
+    var total = totalQ();
+    if(state.quizStep >= total) return quizResults();
+
+    var d      = stepDef(state.quizStep);
+    var first  = state.quizStep === 0;
+    var last   = state.quizStep === total - 1;
+    var capped = d.max > 1 && d.picked.length >= d.max;
 
     var h = '<div class="pad fade" style="padding-top:6px">';
-    h += '<div style="text-align:center;padding:14px 4px 0">'+
-           '<div class="pill">'+svg(ic.spark,16)+esc(t("personalized"))+'</div>'+
-           '<div style="font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:16px 0 10px">'+esc(t("quizTitle"))+'</div>'+
-           '<div style="font-size:14px;color:var(--muted-fg);line-height:1.5">'+esc(t("quizIntro", QUIZ.length))+'</div>'+
-         '</div>';
 
-    h += '<div class="dots">';
-    for(var i=0;i<QUIZ.length;i++){ h += '<i class="'+(i===state.quizStep?'on':'')+'"></i>'; }
+    if(first){
+      h += '<div style="text-align:center;padding:14px 4px 0">'+
+             '<div class="pill">'+svg(ic.spark,16)+esc(t("personalized"))+'</div>'+
+             '<div style="font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:16px 0 10px">'+esc(t("quizTitle"))+'</div>'+
+             '<div style="font-size:14px;color:var(--muted-fg);line-height:1.5">'+esc(t("quizIntro", total))+'</div>'+
+           '</div>';
+    } else {
+      h += '<div style="text-align:center;padding:12px 4px 0">'+
+             '<div class="pill">'+svg(d.major?ic.compass:ic.search,16)+
+             esc(d.major ? t("mmPill") : t("partPrograms"))+'</div></div>';
+    }
+
+    // Twelve dots would be unreadable, so the bar is segmented instead. The gap
+    // marks where the program questions hand off to Major Matcher.
+    h += '<div style="margin:18px 0 8px;display:flex;gap:3px">';
+    for(var i=0;i<total;i++){
+      h += '<div style="flex:1;height:4px;border-radius:99px;'+
+           (i === QUIZ.length ? 'margin-left:9px;' : '')+
+           'background:'+(i <= state.quizStep ? 'var(--primary)' : 'var(--border)')+
+           ';transition:background .25s ease"></div>';
+    }
     h += '</div>';
+    h += '<div style="text-align:center;font-size:11.5px;font-weight:600;color:var(--muted-fg);margin-bottom:16px">'+
+           esc(t("qWord")+" "+(state.quizStep+1)+" "+t("ofWord")+" "+total)+'</div>';
 
     h += '<div class="quizcard">'+
-           '<div style="font-size:22px;font-weight:700;letter-spacing:-.025em;margin-bottom:7px">'+esc(t(step.tk))+'</div>'+
-           '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.5;margin-bottom:18px">'+esc(t(step.sk))+'</div>'+
-           '<div class="optgrid">';
-    step.options.forEach(function(o){
-      var on = picked.indexOf(o[0])>-1;
-      h += '<button class="opt" data-pick="'+esc(o[0])+'" data-key="'+esc(step.key)+'" aria-pressed="'+on+'">'+esc(loc(o))+'</button>';
+           '<div style="font-size:22px;font-weight:700;letter-spacing:-.025em;line-height:1.25;margin-bottom:7px">'+esc(t(d.q.tk))+'</div>'+
+           '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.5;margin-bottom:18px">'+esc(d.sub)+'</div>'+
+           '<div class="optgrid'+(d.wide?' one':'')+'">';
+
+    d.q.options.forEach(function(o){
+      var on = d.picked.indexOf(o[0]) > -1;
+      h += '<button class="opt" data-pick="'+esc(o[0])+'" data-key="'+esc(d.q.key)+'"'+
+           ' data-bag="'+d.bag+'" data-max="'+(d.max||0)+'"'+
+           ' aria-pressed="'+on+'"'+(capped && !on ? ' aria-disabled="true"' : '')+'>'+
+           esc(loc(o))+'</button>';
     });
-    h += '</div>'+
-         '<button class="btn" data-quiz="next" '+(picked.length?'':'disabled')+'>'+esc(t("continueBtn"))+'</button>'+
-         (picked.length ? '' : '<div style="text-align:center;font-size:12px;color:var(--muted-fg);margin-top:11px">'+esc(t("pickOne"))+'</div>')+
-       '</div>';
+    h += '</div>';
+
+    if(d.skip && d.skipKey){
+      h += '<div style="text-align:center;font-size:12.5px;color:var(--muted-fg);margin-bottom:14px">'+esc(t(d.skipKey))+'</div>';
+    }
+
+    var blocked = !d.picked.length && !d.skip;
+    var label   = last ? t("mmSeeResults")
+                       : (d.picked.length || !d.skip ? t("continueBtn") : t("skipBtn"));
+
+    h += '<div style="display:flex;gap:9px">'+
+           (first ? '' : '<button class="btn ghost" data-quiz="back" style="width:auto;padding:14px 18px;flex:none">\u2190 '+esc(t("mmBack"))+'</button>')+
+           '<button class="btn" data-quiz="next" '+(blocked?'disabled':'')+'>'+esc(label)+'</button>'+
+         '</div>';
+
+    if(blocked){
+      h += '<div style="text-align:center;font-size:12px;color:var(--muted-fg);margin-top:11px">'+esc(t("pickOne"))+'</div>';
+    }
+    h += '</div>';
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // Majors first, then the programs you can actually apply to \u2014 which is what
+  // the "Find Opportunities" CTA needs in order to mean anything.
+  function quizResults(){
+    var h = '<div class="pad fade" style="padding-top:6px">';
+
+    var answeredMajor = false;
+    MMQ.forEach(function(q){ if(mmPicked(q.key).length) answeredMajor = true; });
+    if(answeredMajor) h += mmResultsHTML(false);
+
+    h += '<div style="height:1px;background:var(--border);margin:24px 0 20px"></div>';
+
+    var picks    = quizPicked("interests");
+    var g        = studentGrade();
+    var city     = (state.quizPicks.city || [])[0] || null;
+    var eligible = PROGRAMS.filter(function(p){ return gradeFits(p, g); });
+    var matches  = eligible.filter(function(p){ return picks.indexOf(p.category) > -1; });
+    var narrowed = false;
+    if(matches.length < 2){
+      narrowed = matches.length > 0 || picks.length > 0;
+      matches = eligible.length ? eligible : PROGRAMS;
+    }
+    // City is a ranking boost, never a filter \u2014 the copy promises to
+    // "prioritize" nearby programs, not to hide everything else.
+    if(city){
+      matches = matches.slice().sort(function(a,b){
+        return (b.city===city?1:0) - (a.city===city?1:0);
+      });
+    }
+    matches = matches.slice(0,4);
+
+    h += '<div style="text-align:center;margin-bottom:16px">'+
+           '<div class="pill">'+svg(ic.search,16)+esc(t("partPrograms"))+'</div>'+
+           '<div style="font-size:22px;font-weight:750;letter-spacing:-.025em;margin:14px 0 7px">'+esc(t("progSectionTitle"))+'</div>'+
+           '<div style="font-size:13px;color:var(--muted-fg);line-height:1.5">'+esc(t("progSectionSub"))+'</div>'+
+         '</div>';
+
+    if(g != null){
+      var gl = gradeLabel(quizPicked("grade")[0]);
+      h += '<div class="note" style="margin-bottom:14px"><span class="ic">'+svg(narrowed?ic.info:ic.cap,17)+'</span>'+
+           '<span>'+esc(t(narrowed ? "noGradeMatch" : "gradeFilterNote", gl))+'</span></div>';
+    }
+    if(city){
+      h += '<div class="chips" style="justify-content:center;margin-bottom:14px"><span class="chip">'+esc(city)+'</span></div>';
+    }
+
+    matches.forEach(function(p){ h += cardHTML(p); });
+
+    var goCat = picks.length ? picks[0] : (matches.length ? matches[0].category : "All");
+    h += '<button class="btn" data-go="'+esc(goCat)+'" style="margin-top:6px">'+esc(t("mmFindCTA"))+'</button>';
+    h += '<button class="btn ghost" data-quiz="reset" style="margin-top:9px">'+esc(t("retake"))+'</button>';
     return h + '</div><div style="height:18px"></div>';
   }
 
@@ -1161,26 +1373,10 @@
     return h + '</div>';
   }
 
-  function screenMajors(){
-    var h = '<div class="pad fade" style="padding-top:6px">';
-
-    // ---- Intro ----
-    if(state.mmStep < 0){
-      h += '<div style="text-align:center;padding:14px 4px 22px">'+
-             '<div class="pill">'+svg(ic.compass,16)+esc(t("mmPill"))+'</div>'+
-             '<div style="font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:16px 0 10px">'+esc(t("mmIntroTitle"))+'</div>'+
-             '<div style="font-size:14px;color:var(--muted-fg);line-height:1.55">'+esc(t("mmIntroSub"))+'</div>'+
-           '</div>';
-      [[ic.bulb,"mmFeat1t","mmFeat1d"],[ic.cap,"mmFeat2t","mmFeat2d"],[ic.target,"mmFeat3t","mmFeat3d"]].forEach(function(f){
-        h += '<div class="feat"><span class="ic">'+svg(f[0],19)+'</span><div><h4>'+esc(t(f[1]))+'</h4><p>'+esc(t(f[2]))+'</p></div></div>';
-      });
-      h += '<div class="note" style="margin-top:14px"><span class="ic">'+svg(ic.info,17)+'</span><span>'+esc(t("mmNote"))+'</span></div>';
-      h += '<button class="btn" data-mm="start">'+esc(t("mmStart"))+'</button>';
-      return h + '</div><div style="height:18px"></div>';
-    }
-
-    // ---- Results ----
-    if(state.mmStep >= MMQ.length){
+  // Shared by the Majors tab and the end of the merged quiz.
+  // tail=false drops the closing CTA so the quiz can add its own.
+  function mmResultsHTML(tail){
+    var h = '';
       var results = mmResults(), top = results[0].s;
       var feeling = mmPicked("feeling")[0];
       h += '<div style="text-align:center;padding:16px 8px 4px">'+
@@ -1207,12 +1403,38 @@
         if(traits.length) h += mmChiprow("mmWhy", traits, "", '\u2713 ');
         h += mmChiprow("mmCareers", r.m.careers.map(loc), "alt");
         h += mmChiprow("mmRelated", r.m.rel.map(loc), "alt");
-        h += '<button class="btn ghost" data-mmgo="'+esc(r.m.cat)+'" style="margin-top:15px;padding:12px 16px;font-size:13.5px">'+esc(t("mmExploreOpp"))+'</button>'+
+        h += '<button class="btn ghost" data-go="'+esc(r.m.cat)+'" style="margin-top:15px;padding:12px 16px;font-size:13.5px">'+esc(t("mmExploreOpp"))+'</button>'+
              '</div>';
       });
 
-      h += '<button class="btn" data-mmgo="'+esc(results[0].m.cat)+'" style="margin-top:6px">'+esc(t("mmFindCTA"))+'</button>';
-      h += '<button class="btn ghost" data-mm="reset" style="margin-top:9px">'+esc(t("mmRetake"))+'</button>';
+      if(tail){
+        h += '<button class="btn" data-go="'+esc(results[0].m.cat)+'" style="margin-top:6px">'+esc(t("mmFindCTA"))+'</button>';
+        h += '<button class="btn ghost" data-mm="reset" style="margin-top:9px">'+esc(t("mmRetake"))+'</button>';
+      }
+    return h;
+  }
+
+  function screenMajors(){
+    var h = '<div class="pad fade" style="padding-top:6px">';
+
+    // ---- Intro ----
+    if(state.mmStep < 0){
+      h += '<div style="text-align:center;padding:14px 4px 22px">'+
+             '<div class="pill">'+svg(ic.compass,16)+esc(t("mmPill"))+'</div>'+
+             '<div style="font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:16px 0 10px">'+esc(t("mmIntroTitle"))+'</div>'+
+             '<div style="font-size:14px;color:var(--muted-fg);line-height:1.55">'+esc(t("mmIntroSub"))+'</div>'+
+           '</div>';
+      [[ic.bulb,"mmFeat1t","mmFeat1d"],[ic.cap,"mmFeat2t","mmFeat2d"],[ic.target,"mmFeat3t","mmFeat3d"]].forEach(function(f){
+        h += '<div class="feat"><span class="ic">'+svg(f[0],19)+'</span><div><h4>'+esc(t(f[1]))+'</h4><p>'+esc(t(f[2]))+'</p></div></div>';
+      });
+      h += '<div class="note" style="margin-top:14px"><span class="ic">'+svg(ic.info,17)+'</span><span>'+esc(t("mmNote"))+'</span></div>';
+      h += '<button class="btn" data-mm="start">'+esc(t("mmStart"))+'</button>';
+      return h + '</div><div style="height:18px"></div>';
+    }
+
+    // ---- Results ----
+    if(state.mmStep >= MMQ.length){
+      h += mmResultsHTML(true);
       return h + '</div><div style="height:18px"></div>';
     }
 
@@ -1428,7 +1650,8 @@
   function render(){
     renderShell();
     var h = "";
-    if(state.tab==="explore")      h += screenExplore();
+    if(state.tab==="home")         h += screenHome();
+    else if(state.tab==="explore") h += screenExplore();
     else if(state.tab==="map")     h += screenMap();
     else if(state.tab==="quiz")    h += screenQuiz();
     else if(state.tab==="majors")  h += screenMajors();
@@ -1486,18 +1709,20 @@
 
     if((el = e.target.closest("[data-pick]"))){
       var key = el.getAttribute("data-key"), val = el.getAttribute("data-pick");
-      var arr = state.quizPicks[key] || (state.quizPicks[key] = []);
+      var bag = el.getAttribute("data-bag") === "mm" ? state.mmPicks : state.quizPicks;
+      var max = Number(el.getAttribute("data-max") || 0);
+      var arr = bag[key] || (bag[key] = []);
       var idx = arr.indexOf(val);
-      var def = null;
-      for(var qi=0; qi<QUIZ.length; qi++){ if(QUIZ[qi].key===key) def = QUIZ[qi]; }
-      if(def && def.single){ arr.length = 0; if(idx < 0) arr.push(val); }
-      else if(idx>-1) arr.splice(idx,1);
-      else arr.push(val);
+      if(max === 1){ arr.length = 0; if(idx < 0) arr.push(val); }
+      else if(idx > -1) arr.splice(idx,1);
+      else if(!max || arr.length < max) arr.push(val);
       render();
       return;
     }
     if((el = e.target.closest("[data-quiz]"))){
-      if(el.getAttribute("data-quiz")==="reset"){ state.quizStep=0; state.quizPicks={}; }
+      var qa = el.getAttribute("data-quiz");
+      if(qa==="reset"){ state.quizStep=0; state.quizPicks={}; state.mmPicks={}; state.mmStep=-1; }
+      else if(qa==="back"){ state.quizStep = Math.max(0, state.quizStep - 1); }
       else state.quizStep++;
       body.scrollTop = 0; render();
       return;
@@ -1524,8 +1749,8 @@
       body.scrollTop = 0; render();
       return;
     }
-    if((el = e.target.closest("[data-mmgo]"))){
-      state.filter = el.getAttribute("data-mmgo") || "All";
+    if((el = e.target.closest("[data-go]"))){
+      state.filter = el.getAttribute("data-go") || "All";
       state.q = ""; state.tab = "explore";
       body.scrollTop = 0; render();
       return;

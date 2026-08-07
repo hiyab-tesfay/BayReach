@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "BayReach",
+    "slug": "bayreach",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "bayreach",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.bayreach.app"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

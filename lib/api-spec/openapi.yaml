@@ -1,0 +1,465 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: BayReach API - Bay Area student opportunity discovery
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: programs
+    description: Opportunity programs
+  - name: categories
+    description: Program categories
+  - name: bookmarks
+    description: Student bookmarks
+  - name: reviews
+    description: Student reviews
+  - name: recommendations
+    description: Personalized recommendations
+  - name: stats
+    description: Dashboard stats
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /programs:
+    get:
+      operationId: listPrograms
+      tags: [programs]
+      summary: List all programs with optional filters
+      parameters:
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: gradeLevel
+          in: query
+          schema:
+            type: string
+        - name: isFree
+          in: query
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: careerPathway
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of programs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Program"
+
+  /programs/{id}:
+    get:
+      operationId: getProgram
+      tags: [programs]
+      summary: Get a single program
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Program details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Program"
+        "404":
+          description: Not found
+
+  /programs/featured:
+    get:
+      operationId: getFeaturedPrograms
+      tags: [programs]
+      summary: Get featured/highlighted programs
+      responses:
+        "200":
+          description: Featured programs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Program"
+
+  /programs/deadline-soon:
+    get:
+      operationId: getProgramsDeadlineSoon
+      tags: [programs]
+      summary: Get programs with upcoming deadlines (next 30 days)
+      responses:
+        "200":
+          description: Programs with deadlines soon
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Program"
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List all program categories with counts
+      responses:
+        "200":
+          description: Categories with program counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  /bookmarks:
+    get:
+      operationId: listBookmarks
+      tags: [bookmarks]
+      summary: Get all bookmarked programs for session
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bookmarked programs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bookmark"
+    post:
+      operationId: createBookmark
+      tags: [bookmarks]
+      summary: Bookmark a program
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookmarkInput"
+      responses:
+        "201":
+          description: Created bookmark
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bookmark"
+
+  /bookmarks/{id}:
+    delete:
+      operationId: deleteBookmark
+      tags: [bookmarks]
+      summary: Remove a bookmark
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /reviews:
+    get:
+      operationId: listReviews
+      tags: [reviews]
+      summary: List reviews for a program
+      parameters:
+        - name: programId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Submit a review for a program
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Created review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /recommendations:
+    get:
+      operationId: getRecommendations
+      tags: [recommendations]
+      summary: Get personalized program recommendations
+      parameters:
+        - name: interests
+          in: query
+          schema:
+            type: string
+        - name: gradeLevel
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Recommended programs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Program"
+
+  /stats/overview:
+    get:
+      operationId: getStatsOverview
+      tags: [stats]
+      summary: Get overview stats for the dashboard
+      responses:
+        "200":
+          description: Overview stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsOverview"
+
+  /stats/by-city:
+    get:
+      operationId: getStatsByCity
+      tags: [stats]
+      summary: Get program counts grouped by city
+      responses:
+        "200":
+          description: Programs by city
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CityStats"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Program:
+      type: object
+      required: [id, title, organization, category, type, city, isFree, gradeMin, gradeMax, description, applicationUrl]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        organization:
+          type: string
+        category:
+          type: string
+        type:
+          type: string
+          description: "internship | summer_program | scholarship | volunteer | college_prep | extracurricular | stem_camp | leadership"
+        city:
+          type: string
+        district:
+          type: ["string", "null"]
+        isFree:
+          type: boolean
+        cost:
+          type: ["string", "null"]
+        gradeMin:
+          type: integer
+        gradeMax:
+          type: integer
+        description:
+          type: string
+        applicationUrl:
+          type: string
+        deadline:
+          type: ["string", "null"]
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        careerPathway:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        isFeatured:
+          type: boolean
+        averageRating:
+          type: ["number", "null"]
+        reviewCount:
+          type: integer
+        imageUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    Category:
+      type: object
+      required: [id, name, slug, count, icon]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        count:
+          type: integer
+        icon:
+          type: string
+        description:
+          type: string
+
+    Bookmark:
+      type: object
+      required: [id, programId, sessionId, createdAt]
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        sessionId:
+          type: string
+        program:
+          $ref: "#/components/schemas/Program"
+        createdAt:
+          type: string
+
+    BookmarkInput:
+      type: object
+      required: [programId, sessionId]
+      properties:
+        programId:
+          type: integer
+        sessionId:
+          type: string
+
+    Review:
+      type: object
+      required: [id, programId, rating, comment, reviewerName, createdAt]
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        rating:
+          type: integer
+        comment:
+          type: string
+        reviewerName:
+          type: string
+        gradeLevel:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    ReviewInput:
+      type: object
+      required: [programId, rating, comment, reviewerName]
+      properties:
+        programId:
+          type: integer
+        rating:
+          type: integer
+        comment:
+          type: string
+        reviewerName:
+          type: string
+        gradeLevel:
+          type: ["integer", "null"]
+
+    StatsOverview:
+      type: object
+      required: [totalPrograms, freePrograms, totalCities, totalScholarships, deadlineSoon]
+      properties:
+        totalPrograms:
+          type: integer
+        freePrograms:
+          type: integer
+        totalCities:
+          type: integer
+        totalScholarships:
+          type: integer
+        deadlineSoon:
+          type: integer
+
+    CityStats:
+      type: object
+      required: [city, count]
+      properties:
+        city:
+          type: string
+        count:
+          type: integer
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]

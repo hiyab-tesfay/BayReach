@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BayReach — app shell demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Tokens copied verbatim from artifacts/bayreach/src/index.css */
+  :root{
+    --background:hsl(200 20% 98%);
+    --foreground:hsl(210 25% 12%);
+    --border:hsl(210 20% 88%);
+    --card:hsl(0 0% 100%);
+    --card-border:hsl(210 20% 90%);
+    --primary:hsl(181 60% 35%);
+    --primary-fg:hsl(0 0% 100%);
+    --primary-soft:hsl(181 45% 94%);
+    --muted:hsl(200 15% 94%);
+    --muted-fg:hsl(210 15% 45%);
+    --accent:hsl(38 85% 55%);
+    --amber-bg:hsl(38 90% 92%);
+    --amber-fg:hsl(30 80% 30%);
+    --green-bg:hsl(145 60% 92%);
+    --green-fg:hsl(145 65% 24%);
+    --header:hsl(0 0% 100%);
+    --shell:#EEF1F3;
+    --input-bg:hsl(0 0% 100%);
+    --radius:16px;
+    --tabbar-h:60px;
+    --safe-bottom:22px;
+  }
+  [data-theme="dark"]{
+    --background:hsl(215 25% 10%);
+    --foreground:hsl(200 15% 92%);
+    --border:hsl(215 20% 20%);
+    --card:hsl(215 25% 13%);
+    --card-border:hsl(215 20% 22%);
+    --primary:hsl(181 55% 45%);
+    --primary-fg:hsl(215 25% 10%);
+    --primary-soft:hsl(181 40% 18%);
+    --muted:hsl(215 20% 18%);
+    --muted-fg:hsl(210 15% 60%);
+    --accent:hsl(38 75% 50%);
+    --amber-bg:hsl(38 50% 20%);
+    --amber-fg:hsl(38 85% 70%);
+    --green-bg:hsl(145 40% 18%);
+    --green-fg:hsl(145 60% 68%);
+    --header:hsl(215 25% 11%);
+    --shell:#10171C;
+    --input-bg:hsl(215 25% 11%);
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    background:var(--shell);color:var(--foreground);
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    padding:26px 16px 46px;gap:18px;
+    transition:background .3s ease;
+  }
+
+  .stage-head{width:100%;max-width:560px;text-align:center;}
+  .stage-head h1{margin:0 0 6px;font-size:18px;font-weight:700;letter-spacing:-.02em;}
+  .stage-head p{margin:0;font-size:13px;line-height:1.5;color:var(--muted-fg);}
+
+  .switch{display:inline-flex;background:var(--muted);padding:4px;border-radius:999px;gap:4px;}
+  .switch button{
+    font:inherit;font-size:13px;font-weight:600;border:0;cursor:pointer;
+    padding:8px 18px;border-radius:999px;background:transparent;color:var(--muted-fg);
+    transition:background .18s ease,color .18s ease;
+  }
+  .switch button[aria-pressed="true"]{background:var(--card);color:var(--foreground);box-shadow:0 1px 3px rgba(0,0,0,.14);}
+  .switch button:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+  .phone{
+    width:390px;height:806px;flex:none;background:#0B1114;border-radius:44px;padding:11px;
+    box-shadow:0 28px 60px -18px rgba(9,26,32,.5),0 0 0 2px #263238 inset;position:relative;
+  }
+  .screen{
+    position:relative;width:100%;height:100%;overflow:hidden;border-radius:34px;
+    background:var(--background);display:flex;flex-direction:column;
+    transition:background .3s ease;
+  }
+  .statusbar{
+    flex:none;height:42px;display:flex;align-items:flex-end;justify-content:space-between;
+    padding:0 26px 6px;font-size:12.5px;font-weight:600;background:var(--header);color:var(--foreground);
+  }
+  .statusbar .icons{display:flex;gap:5px;align-items:center;}
+  .notch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:112px;height:26px;background:#0B1114;border-radius:0 0 16px 16px;z-index:60;}
+
+  .body{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;}
+  .body::-webkit-scrollbar{display:none;}
+  .pad{padding:0 18px;}
+
+  /* Brand header (both modes) */
+  .brandbar{
+    flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:8px 14px 12px;background:var(--header);border-bottom:1px solid transparent;
+    transition:border-color .2s ease,background .3s ease;
+  }
+  .brandbar.scrolled{border-bottom-color:var(--border);}
+  .brand{display:flex;align-items:center;gap:9px;}
+  .brand .mark{width:32px;height:32px;border-radius:999px;background:var(--primary-soft);display:grid;place-items:center;color:var(--primary);}
+  .brand .word{font-size:19px;font-weight:700;letter-spacing:-.025em;color:var(--primary);}
+  .hdr-actions{display:flex;gap:2px;align-items:center;}
+
+  /* EN/ES segmented toggle in the header */
+  .langtog{display:inline-flex;background:var(--muted);border-radius:99px;padding:2px;gap:1px;margin-right:4px;}
+  .langtog button{
+    font:inherit;font-size:11px;font-weight:700;letter-spacing:.02em;border:0;cursor:pointer;
+    padding:6px 9px;border-radius:99px;background:transparent;color:var(--muted-fg);
+    transition:background .16s ease,color .16s ease;
+  }
+  .langtog button[aria-pressed="true"]{background:var(--card);color:var(--primary);box-shadow:0 1px 2px rgba(0,0,0,.12);}
+  .langtog button:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+  .iconbtn{
+    width:36px;height:36px;flex:none;border:0;background:transparent;border-radius:12px;
+    display:grid;place-items:center;cursor:pointer;color:var(--foreground);transition:background .15s ease;
+  }
+  .iconbtn:active{background:var(--muted);}
+  .iconbtn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+  .tabbar{
+    flex:none;display:flex;background:var(--header);border-top:1px solid var(--border);
+    padding-bottom:var(--safe-bottom);height:calc(var(--tabbar-h) + var(--safe-bottom));
+  }
+  .tabbar button{
+    flex:1;border:0;background:transparent;cursor:pointer;font:inherit;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    color:var(--muted-fg);font-size:10px;font-weight:600;padding-top:7px;position:relative;
+    transition:color .16s ease;
+  }
+  .tabbar button[aria-current="page"]{color:var(--primary);}
+  .tabbar button:focus-visible{outline:2px solid var(--primary);outline-offset:-3px;border-radius:10px;}
+  .tabbar .dot{position:absolute;top:3px;width:18px;height:3px;border-radius:99px;background:var(--primary);transform:scaleX(0);transition:transform .22s cubic-bezier(.4,0,.2,1);}
+  .tabbar button[aria-current="page"] .dot{transform:scaleX(1);}
+  .tabbar .badge{position:absolute;top:4px;left:calc(50% + 7px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#C2410C;color:#fff;font-size:9.5px;font-weight:700;display:grid;place-items:center;}
+  .safe-hint{position:absolute;left:0;right:0;bottom:0;height:var(--safe-bottom);display:grid;place-items:center;pointer-events:none;}
+  .home-indicator{width:126px;height:5px;border-radius:99px;background:var(--foreground);opacity:.3;}
+
+  .footer{background:var(--card);border-top:1px solid var(--border);padding:26px 18px 30px;margin-top:26px;}
+  .footer .fbrand{font-weight:700;font-size:17px;color:var(--primary);}
+  .footer p{font-size:12.5px;color:var(--muted-fg);line-height:1.55;margin:10px 0 20px;}
+  .fcols{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .fcols h4{margin:0 0 9px;font-size:12.5px;font-weight:600;}
+  .fcols a{display:block;font-size:12.5px;color:var(--muted-fg);text-decoration:none;margin-bottom:7px;}
+  .fbottom{margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted-fg);}
+
+  .drawer-scrim{position:absolute;inset:0;background:rgba(8,16,19,.55);z-index:70;opacity:0;pointer-events:none;transition:opacity .22s ease;}
+  .drawer-scrim.open{opacity:1;pointer-events:auto;}
+  .drawer{
+    position:absolute;top:0;right:0;bottom:0;width:262px;background:var(--background);z-index:71;
+    transform:translateX(100%);transition:transform .26s cubic-bezier(.32,.72,0,1);
+    padding:26px 22px;display:flex;flex-direction:column;gap:22px;
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer a{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:500;color:var(--muted-fg);text-decoration:none;}
+
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg);}
+  .card{
+    background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);
+    padding:15px;margin-bottom:11px;position:relative;cursor:pointer;
+    transition:transform .13s ease,border-color .15s ease;
+  }
+  .card:active{transform:scale(.985);}
+  .card h3{margin:0 0 3px;font-size:15px;font-weight:650;line-height:1.3;letter-spacing:-.01em;padding-right:34px;}
+  .card .org{font-size:12.5px;color:var(--muted-fg);font-weight:500;margin-bottom:10px;}
+  .meta{display:flex;flex-wrap:wrap;gap:11px;font-size:12px;color:var(--muted-fg);}
+  .meta span{display:inline-flex;align-items:center;gap:4px;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;}
+  .chip{font-size:11px;font-weight:600;padding:3.5px 9px;border-radius:99px;background:var(--primary-soft);color:var(--primary);}
+  .chip.free{background:var(--green-bg);color:var(--green-fg);}
+  .chip.soon{background:var(--amber-bg);color:var(--amber-fg);}
+  .bm{
+    position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:99px;border:0;
+    background:var(--muted);display:grid;place-items:center;cursor:pointer;color:var(--muted-fg);
+    transition:background .16s ease,color .16s ease,transform .16s ease;
+  }
+  .bm.on{background:var(--primary);color:var(--primary-fg);transform:scale(1.06);}
+  .bm:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+  .searchbar{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--card-border);border-radius:13px;padding:11px 13px;margin-bottom:12px;color:var(--muted-fg);}
+  .searchbar input{border:0;outline:0;font:inherit;font-size:14.5px;flex:1;background:transparent;color:var(--foreground);}
+  .searchbar input::placeholder{color:var(--muted-fg);}
+
+  .filters{display:flex;gap:7px;overflow-x:auto;padding-bottom:13px;scrollbar-width:none;}
+  .filters::-webkit-scrollbar{display:none;}
+  .filters button{
+    font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer;
+    padding:7px 14px;border-radius:99px;border:1px solid var(--card-border);background:var(--card);color:var(--muted-fg);transition:all .15s ease;
+  }
+  .filters button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-fg);}
+
+  .skel{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:15px;margin-bottom:11px;}
+  .sk{background:linear-gradient(90deg,var(--muted) 25%,var(--card) 50%,var(--muted) 75%);background-size:200% 100%;animation:sh 1.25s ease-in-out infinite;border-radius:6px;height:11px;}
+  @keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  .btn{
+    font:inherit;font-size:14.5px;font-weight:650;border:0;border-radius:13px;cursor:pointer;
+    padding:14px 18px;background:var(--primary);color:var(--primary-fg);width:100%;
+    transition:filter .15s ease,transform .12s ease;
+  }
+  .btn:active{transform:scale(.985);filter:brightness(.92);}
+  .btn.ghost{background:var(--card);color:var(--foreground);border:1px solid var(--card-border);}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+  /* Quiz option tiles — matches the live "What are you into?" screen */
+  .optgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+  .opt{
+    font:inherit;font-size:13.5px;font-weight:600;text-align:center;line-height:1.3;
+    min-height:66px;padding:12px 10px;border-radius:14px;cursor:pointer;
+    background:var(--card);border:1px solid var(--card-border);color:var(--foreground);
+    display:flex;align-items:center;justify-content:center;
+    transition:border-color .16s ease,background .16s ease,transform .12s ease;
+  }
+  .opt:active{transform:scale(.97);}
+  .opt[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-soft);color:var(--primary);}
+  .opt:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+  .quizcard{background:var(--card);border:1px solid var(--card-border);border-radius:22px;padding:22px 18px;}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:8px 15px;border-radius:99px;background:var(--primary-soft);color:var(--primary);}
+  .dots{display:flex;gap:7px;justify-content:center;margin:18px 0 24px;}
+  .dots i{width:8px;height:8px;border-radius:99px;background:var(--border);transition:all .25s ease;}
+  .dots i.on{width:26px;background:var(--primary);}
+
+  /* Major Matcher — reuses quiz tiles; these are the only additions */
+  .optgrid.one{grid-template-columns:1fr;}
+  .optgrid.one .opt{min-height:56px;text-align:left;justify-content:flex-start;padding:14px 15px;}
+  .opt[aria-disabled="true"]{opacity:.45;}
+  .mmbar{height:6px;border-radius:99px;background:var(--muted);overflow:hidden;margin:10px 0 13px;}
+  .mmbar i{display:block;height:100%;background:var(--primary);border-radius:99px;transition:width .5s cubic-bezier(.2,.6,.2,1);}
+  .chip.alt{background:var(--muted);color:var(--muted-fg);}
+
+  /* Form controls for the For Orgs screen */
+  .field{margin-bottom:15px;}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:7px;}
+  .field .req{color:var(--primary);}
+  .inp{
+    width:100%;font:inherit;font-size:14px;padding:12px 13px;border-radius:11px;
+    background:var(--input-bg);border:1px solid var(--card-border);color:var(--foreground);outline:0;
+    transition:border-color .15s ease;
+  }
+  .inp:focus{border-color:var(--primary);}
+  .inp::placeholder{color:var(--muted-fg);}
+  textarea.inp{min-height:104px;resize:none;line-height:1.5;}
+  .counter{font-size:11.5px;color:var(--muted-fg);margin-top:6px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+  .sectionhead{display:flex;align-items:center;gap:9px;margin:4px 0 16px;font-size:15.5px;font-weight:700;letter-spacing:-.01em;}
+  .sectionhead .ic{color:var(--primary);display:grid;place-items:center;}
+  .toggle{display:flex;align-items:center;gap:11px;margin-bottom:11px;}
+  .tswitch{
+    width:44px;height:25px;border-radius:99px;background:var(--muted);border:1px solid var(--card-border);
+    position:relative;cursor:pointer;flex:none;transition:background .2s ease,border-color .2s ease;
+  }
+  .tswitch[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);}
+  .tswitch::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:99px;background:#fff;transition:transform .2s cubic-bezier(.4,0,.2,1);}
+  .tswitch[aria-pressed="true"]::after{transform:translateX(19px);}
+  .note{display:flex;gap:10px;background:var(--primary-soft);border-radius:13px;padding:13px;font-size:12.5px;line-height:1.5;color:var(--foreground);margin-bottom:15px;}
+  .note .ic{color:var(--primary);flex:none;}
+
+  .feat{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:14px;margin-bottom:10px;}
+  .feat .ic{width:36px;height:36px;flex:none;border-radius:11px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;}
+  .feat h4{margin:0 0 3px;font-size:14px;font-weight:650;}
+  .feat p{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted-fg);}
+
+  .detail{position:absolute;inset:0;background:var(--background);z-index:50;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);}
+  .detail.open{transform:translateX(0);}
+  .dhead{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px 12px;background:var(--header);border-bottom:1px solid var(--border);}
+  .dhead h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em;}
+  .dhead .sub{font-size:12px;color:var(--muted-fg);font-weight:500;margin-top:1px;}
+  .actionbar{flex:none;display:flex;gap:9px;padding:12px 16px calc(12px + var(--safe-bottom));background:var(--header);border-top:1px solid var(--border);}
+
+  .fade{animation:fu .34s cubic-bezier(.2,.6,.2,1) both;}
+  @keyframes fu{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+
+  .caption{max-width:560px;font-size:12.5px;line-height:1.6;color:var(--muted-fg);text-align:center;}
+  .caption strong{color:var(--foreground);font-weight:600;}
+
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.001ms !important;transition-duration:.001ms !important;}}
+  @media (max-width:440px){.phone{width:100%;max-width:390px;height:calc(100vh - 180px);min-height:620px;}}
+</style>
+</head>
+<body>
+
+<div class="stage-head">
+  <h1>BayReach</h1>
+  <p id="stageSub">Tap the sun/moon to switch themes, or EN/ES to switch language.</p>
+</div>
+
+<div class="switch" role="group" aria-label="Display mode">
+  <button id="mAppBtn" aria-pressed="true">App shell</button>
+  <button id="mWebBtn" aria-pressed="false">Current website</button>
+</div>
+
+<div class="phone">
+  <div class="notch"></div>
+  <div class="screen">
+    <div class="statusbar">
+      <span id="clock">9:41</span>
+      <span class="icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" width="3" height="11" rx="1"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".6" y=".6" width="20" height="10.8" rx="3" stroke="currentColor" stroke-opacity=".4"/><rect x="2.2" y="2.2" width="14" height="7.6" rx="1.8" fill="currentColor"/><path d="M22.4 4.2v3.6a2 2 0 0 0 0-3.6z" fill="currentColor" fill-opacity=".4"/></svg>
+      </span>
+    </div>
+
+    <div class="brandbar" id="brandbar">
+      <div class="brand">
+        <span class="mark">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9.2"/><path d="M15.4 8.6l-2 4.8-4.8 2 2-4.8z" fill="currentColor" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="word">BayReach</span>
+      </div>
+      <div class="hdr-actions">
+        <div class="langtog" id="langTog" role="group" aria-label="Language / Idioma">
+          <button data-lang="en" aria-pressed="true">EN</button>
+          <button data-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <button class="iconbtn" id="themeBtn" aria-label="Switch theme"></button>
+        <button class="iconbtn" id="hamburger" aria-label="Open menu" style="display:none">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="body" id="body"></div>
+    <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+    <div class="safe-hint" id="safehint"><div class="home-indicator"></div></div>
+
+    <div class="detail" id="detail">
+      <div class="dhead">
+        <button class="iconbtn" id="backBtn" aria-label="Back" style="margin-left:-6px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div style="flex:1;min-width:0">
+          <h2 id="dTitle">Program</h2>
+          <div class="sub" id="dSub"></div>
+        </div>
+      </div>
+      <div class="body" id="dBody"></div>
+      <div class="actionbar">
+        <button class="btn ghost" id="dSave" style="width:52px;flex:none;padding:13px 0" aria-label="Save program">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button class="btn" id="dApply">Start application</button>
+      </div>
+    </div>
+
+    <div class="drawer-scrim" id="scrim"></div>
+    <aside class="drawer" id="drawer" aria-label="Menu">
+      <span class="word" style="font-size:22px;font-weight:700;color:var(--primary)">BayReach</span>
+      <nav style="display:flex;flex-direction:column;gap:19px" id="drawerNav"></nav>
+    </aside>
+  </div>
+</div>
+
+<p class="caption" id="caption">
+  Five tabs, matching your live build. Program data is placeholder — see the note in chat.
+</p>
+
+<script>
+(function(){
+  "use strict";
+
+  var ic = {
+    search:'<path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/>',
+    map:'<path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/>',
+    bulb:'<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>',
+    bookmark:'<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+    building:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h6"/>',
+    pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+    cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
+    cap:'<path d="M22 9L12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+    check:'<circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.5 2.5 4.5-5"/>',
+    bolt:'<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'/*spark*/,
+    compass:'<circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/>'
+  };
+  function svg(p,s){ s=s||19; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'; }
+  function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  // ---------------- i18n ----------------
+  // Every user-facing string lives here. Keys with {n} take a count via t(key, n).
+  var T = {
+    en: {
+      stageSub:"Tap the sun/moon to switch themes, or EN/ES to switch language.",
+      caption:"Six tabs — Major Matcher is new. Program data is placeholder — see the note in chat.",
+      modeApp:"App shell", modeWeb:"Current website",
+
+      tab_explore:"Explore", tab_map:"Map", tab_quiz:"Quiz", tab_majors:"Majors", tab_saved:"Saved", tab_orgs:"For Orgs",
+
+      ariaTheme:"Switch theme", ariaMenu:"Open menu", ariaBack:"Back",
+      ariaSaveProgram:"Save program", saveAria:"Save", navMain:"Main", menuLabel:"Menu",
+
+      searchPrograms:"Search programs", searchArea:"Search this area",
+      all:"All", free:"Free", grades:"Grades", programWord:"program",
+      closingSoon:"Closing soon", deadlinesWeek:"{n} deadlines this week",
+      bridgeNote:"The Bridge apprenticeship closes in 3 days.",
+      noMatch:"No programs match that",
+      noMatchSub:"Try a broader category, or clear the search.",
+      clearFilters:"Clear filters",
+      areaCount:"{n} programs in this area",
+
+      personalized:"Personalized for you",
+      quizTitle:"Find your perfect match",
+      quizIntro:"Answer {n} quick questions and we’ll show you the best programs for you.",
+      continueBtn:"Continue →", pickOne:"Pick at least one to continue",
+      q0t:"What grade are you in?",
+      q0s:"So we only show programs you can actually apply to right now.",
+      gradeFilterNote:"Only showing programs open to {n}.",
+      noGradeMatch:"Nothing in those interests is open to {n} yet \u2014 here\u2019s what is.",
+      q1t:"What are you into?",
+      q1s:"Pick all that apply — the more you choose, the better we can match.",
+      q2t:"How much time do you have?",
+      q2s:"We’ll only show programs that actually fit your schedule.",
+      q3t:"What would make this worth it?",
+      q3s:"Pick what matters most — this shapes what we surface first.",
+      matchesTitle:"Your best matches",
+      matchesSub:"{n} programs line up with what you picked.",
+      retake:"Retake the quiz",
+
+      mmPill:"Major Matcher",
+      mmIntroTitle:"Find majors that fit you",
+      mmIntroSub:"Answer 7 quick questions about what you enjoy, and we\u2019ll suggest college majors worth exploring.",
+      mmFeat1t:"7 quick questions", mmFeat1d:"Subjects, interests, and what matters to you in a career",
+      mmFeat2t:"Majors + careers", mmFeat2d:"See matching majors, related fields, and where they can lead",
+      mmFeat3t:"Connected to BayReach", mmFeat3d:"Jump straight to real Bay Area programs that fit each major",
+      mmNote:"This is an exploration tool, not a test. Your matches are starting points based on your answers \u2014 not a measurement of what you must study.",
+      mmStart:"Start exploring \u2192",
+      mmQof:"Question {n} of 7",
+      mmUpTo3:"Pick up to 3.", mmUpTo2:"Pick up to 2.",
+      mmPickAll:"Pick all that apply.", mmPickOneOpt:"Pick one.",
+      mmBack:"Back",
+      mmSeeResults:"See my matches \u2192",
+      mmq1t:"What subjects do you enjoy most?",
+      mmq2t:"What do you enjoy doing?",
+      mmq3t:"Which sounds most interesting?",
+      mmq4t:"How do you like solving problems?",
+      mmq5t:"What kind of environment sounds most interesting?",
+      mmq6t:"What matters most to you in a future career?",
+      mmq7t:"How do you feel about choosing a major?",
+      mmResultsTitle:"Your Major Matches",
+      mmResultsSub:"Based on your answers, here are majors worth a closer look.",
+      mmExplorerLine:"Exploring is the whole point \u2014 most students change direction at least once. Nothing here locks you in.",
+      mmIdeaLine:"You already have some ideas \u2014 see how they line up with what your answers suggest.",
+      mmWhy:"Why it matches",
+      mmCareers:"Potential careers",
+      mmRelated:"Related majors",
+      mmExploreOpp:"Explore Opportunities",
+      mmFindCTA:"Find Opportunities For Me \u2192",
+      mmDisclaim:"Match percentages are recommendation scores based on how many of your answers line up with each major \u2014 not a scientific measurement.",
+      mmRetake:"Retake Major Matcher",
+
+      savedEmpty:"Nothing saved yet",
+      savedEmptySub:"Tap the bookmark on any program and it lands here, with its deadline.",
+      browsePrograms:"Browse programs", savedCountOne:"{n} saved", savedCount:"{n} saved",
+
+      orgsPill:"For Organizations",
+      orgsTitle:"List Your Program on BayReach",
+      orgsSub:"Reach thousands of Bay Area high school students looking for internships, camps, scholarships, and more. Submissions are reviewed and approved by our team.",
+      featT1:"Targeted Reach", featD1:"Connect directly with motivated Bay Area students",
+      featT2:"Free to List",   featD2:"No cost to submit — we review all programs for quality",
+      featT3:"Quick Review",   featD3:"Most submissions are reviewed within 48 hours",
+      secContact:"Organization &amp; Contact",
+      fOrgName:"Organization Name", phOrgName:"e.g. Oakland STEM Alliance",
+      fYourName:"Your Name", phYourName:"First and last name",
+      fEmail:"Contact Email", phEmail:"you@organization.org",
+      secDetails:"Program Details",
+      fDesc:"Description",
+      phDesc:"Describe your program — what students will do, learn, and gain. Be specific!",
+      chars:"{n}/5000 characters",
+      fUrl:"Application / Program URL",
+      secLogistics:"Logistics",
+      fGradeMin:"Grade Min", fGradeMax:"Grade Max", gradeWord:"Grade",
+      fDeadline:"Application Deadline",
+      freeToggleLabel:"This program is free",
+      phCost:"Cost (e.g. $200, free with aid)",
+      fStart:"Start Date", fEnd:"End Date",
+      orgNote:"By submitting, you confirm this program is legitimate, free or low-cost for Bay Area high school students, and that you’re authorized to list it.",
+      submitBtn:"Submit for review",
+      submittedMsg:"Submitted — we’ll review within 48 hours",
+
+      detailDefault:"Program",
+      dDeadline:"Deadline", dCommitment:"Commitment", dEligibility:"Eligibility",
+      dLocation:"Location", dCost:"Cost",
+      whatYouGet:"What you get",
+      applyNote:"Applications are handled on the organization’s own site. BayReach links out rather than collecting your application.",
+      startApp:"Start application", openingSite:"Opening organization site…",
+
+      footerP:"Discover free and low-cost opportunities for high school students across the Bay Area. Connect, grow, and build your future.",
+      fcolExplore:"Explore", fSearchPrograms:"Search Programs", fMap:"Interactive Map", fRecs:"Get Recommendations",
+      fcolOrgs:"Organizations", fSubmit:"Submit a Program", fPartner:"Partner With Us", fContact:"Contact"
+    },
+    es: {
+      stageSub:"Toca el sol/luna para cambiar el tema, o EN/ES para cambiar el idioma.",
+      caption:"Seis pestañas — Major Matcher es nueva. Los datos de los programas son de ejemplo — consulta la nota en el chat.",
+      modeApp:"Vista de app", modeWeb:"Sitio web actual",
+
+      tab_explore:"Explorar", tab_map:"Mapa", tab_quiz:"Quiz", tab_majors:"Carreras", tab_saved:"Guardados", tab_orgs:"Para Orgs",
+
+      ariaTheme:"Cambiar tema", ariaMenu:"Abrir menú", ariaBack:"Atrás",
+      ariaSaveProgram:"Guardar programa", saveAria:"Guardar", navMain:"Principal", menuLabel:"Menú",
+
+      searchPrograms:"Buscar programas", searchArea:"Buscar en esta zona",
+      all:"Todos", free:"Gratis", grades:"Grados", programWord:"programa",
+      closingSoon:"Cierran pronto", deadlinesWeek:"{n} fechas límite esta semana",
+      bridgeNote:"El aprendizaje de Bridge cierra en 3 días.",
+      noMatch:"Ningún programa coincide",
+      noMatchSub:"Prueba una categoría más amplia o borra la búsqueda.",
+      clearFilters:"Borrar filtros",
+      areaCount:"{n} programas en esta zona",
+
+      personalized:"Personalizado para ti",
+      quizTitle:"Encuentra tu programa ideal",
+      quizIntro:"Responde {n} preguntas rápidas y te mostraremos los mejores programas para ti.",
+      continueBtn:"Continuar →", pickOne:"Elige al menos una para continuar",
+      q0t:"\u00bfEn qu\u00e9 grado est\u00e1s?",
+      q0s:"As\u00ed solo te mostramos programas a los que puedes aplicar ahora mismo.",
+      gradeFilterNote:"Solo mostramos programas abiertos a {n}.",
+      noGradeMatch:"Nada en esos intereses est\u00e1 abierto a {n} todav\u00eda \u2014 esto s\u00ed lo est\u00e1.",
+      q1t:"\u00bfQu\u00e9 te interesa?",
+      q1s:"Elige todas las que apliquen — entre más elijas, mejor será la coincidencia.",
+      q2t:"¿Cuánto tiempo tienes?",
+      q2s:"Solo te mostraremos programas que de verdad quepan en tu horario.",
+      q3t:"¿Qué haría que valiera la pena?",
+      q3s:"Elige lo que más te importa — esto define qué te mostramos primero.",
+      matchesTitle:"Tus mejores coincidencias",
+      matchesSub:"{n} programas coinciden con lo que elegiste.",
+      retake:"Repetir el quiz",
+
+      mmPill:"Major Matcher",
+      mmIntroTitle:"Encuentra carreras que van contigo",
+      mmIntroSub:"Responde 7 preguntas r\u00e1pidas sobre lo que te gusta y te sugeriremos carreras universitarias para explorar.",
+      mmFeat1t:"7 preguntas r\u00e1pidas", mmFeat1d:"Materias, intereses y lo que m\u00e1s te importa en una carrera",
+      mmFeat2t:"Carreras + trayectorias", mmFeat2d:"Ve carreras compatibles, campos relacionados y a d\u00f3nde pueden llevarte",
+      mmFeat3t:"Conectado a BayReach", mmFeat3d:"Pasa directo a programas reales del \u00c1rea de la Bah\u00eda para cada carrera",
+      mmNote:"Esta es una herramienta de exploraci\u00f3n, no un examen. Tus coincidencias son puntos de partida seg\u00fan tus respuestas \u2014 no una medida de lo que debes estudiar.",
+      mmStart:"Empezar a explorar \u2192",
+      mmQof:"Pregunta {n} de 7",
+      mmUpTo3:"Elige hasta 3.", mmUpTo2:"Elige hasta 2.",
+      mmPickAll:"Elige todas las que apliquen.", mmPickOneOpt:"Elige una.",
+      mmBack:"Atr\u00e1s",
+      mmSeeResults:"Ver mis coincidencias \u2192",
+      mmq1t:"\u00bfQu\u00e9 materias disfrutas m\u00e1s?",
+      mmq2t:"\u00bfQu\u00e9 te gusta hacer?",
+      mmq3t:"\u00bfCu\u00e1l te suena m\u00e1s interesante?",
+      mmq4t:"\u00bfC\u00f3mo te gusta resolver problemas?",
+      mmq5t:"\u00bfQu\u00e9 tipo de ambiente te llama m\u00e1s la atenci\u00f3n?",
+      mmq6t:"\u00bfQu\u00e9 es lo que m\u00e1s te importa en una futura carrera?",
+      mmq7t:"\u00bfC\u00f3mo te sientes al elegir carrera?",
+      mmResultsTitle:"Tus carreras compatibles",
+      mmResultsSub:"Seg\u00fan tus respuestas, estas carreras valen una mirada m\u00e1s de cerca.",
+      mmExplorerLine:"Explorar es justo la idea \u2014 la mayor\u00eda de los estudiantes cambia de rumbo al menos una vez. Nada aqu\u00ed te compromete.",
+      mmIdeaLine:"Ya tienes algunas ideas \u2014 comp\u00e1ralas con lo que sugieren tus respuestas.",
+      mmWhy:"Por qu\u00e9 coincide",
+      mmCareers:"Posibles trayectorias",
+      mmRelated:"Carreras relacionadas",
+      mmExploreOpp:"Explorar oportunidades",
+      mmFindCTA:"Buscar oportunidades para m\u00ed \u2192",
+      mmDisclaim:"Los porcentajes son puntajes de recomendaci\u00f3n seg\u00fan cu\u00e1ntas de tus respuestas coinciden con cada carrera \u2014 no una medici\u00f3n cient\u00edfica.",
+      mmRetake:"Repetir Major Matcher",
+
+      savedEmpty:"Aún no has guardado nada",
+      savedEmptySub:"Toca el marcador en cualquier programa y aparecerá aquí, con su fecha límite.",
+      browsePrograms:"Ver programas", savedCountOne:"{n} guardado", savedCount:"{n} guardados",
+
+      orgsPill:"Para organizaciones",
+      orgsTitle:"Publica tu programa en BayReach",
+      orgsSub:"Llega a miles de estudiantes de preparatoria del Área de la Bahía que buscan prácticas, campamentos, becas y más. Nuestro equipo revisa y aprueba cada envío.",
+      featT1:"Alcance dirigido", featD1:"Conecta directamente con estudiantes motivados del Área de la Bahía",
+      featT2:"Publicar es gratis", featD2:"Enviar no cuesta nada — revisamos la calidad de todos los programas",
+      featT3:"Revisión rápida", featD3:"La mayoría de los envíos se revisa en menos de 48 horas",
+      secContact:"Organización y contacto",
+      fOrgName:"Nombre de la organización", phOrgName:"ej. Oakland STEM Alliance",
+      fYourName:"Tu nombre", phYourName:"Nombre y apellido",
+      fEmail:"Correo de contacto", phEmail:"tu@organizacion.org",
+      secDetails:"Detalles del programa",
+      fDesc:"Descripción",
+      phDesc:"Describe tu programa — qué harán, aprenderán y ganarán los estudiantes. ¡Sé específico!",
+      chars:"{n}/5000 caracteres",
+      fUrl:"Enlace de solicitud o del programa",
+      secLogistics:"Logística",
+      fGradeMin:"Grado mínimo", fGradeMax:"Grado máximo", gradeWord:"Grado",
+      fDeadline:"Fecha límite de solicitud",
+      freeToggleLabel:"Este programa es gratis",
+      phCost:"Costo (ej. $200, gratis con ayuda)",
+      fStart:"Fecha de inicio", fEnd:"Fecha de término",
+      orgNote:"Al enviar, confirmas que este programa es legítimo, gratuito o de bajo costo para estudiantes de preparatoria del Área de la Bahía, y que tienes autorización para publicarlo.",
+      submitBtn:"Enviar para revisión",
+      submittedMsg:"Enviado — lo revisaremos en 48 horas",
+
+      detailDefault:"Programa",
+      dDeadline:"Fecha límite", dCommitment:"Compromiso", dEligibility:"Elegibilidad",
+      dLocation:"Ubicación", dCost:"Costo",
+      whatYouGet:"Lo que obtienes",
+      applyNote:"Las solicitudes se hacen en el sitio de la organización. BayReach solo enlaza; no recibe tu solicitud.",
+      startApp:"Iniciar solicitud", openingSite:"Abriendo el sitio de la organización…",
+
+      footerP:"Descubre oportunidades gratuitas y de bajo costo para estudiantes de preparatoria en toda el Área de la Bahía. Conecta, crece y construye tu futuro.",
+      fcolExplore:"Explorar", fSearchPrograms:"Buscar programas", fMap:"Mapa interactivo", fRecs:"Recibe recomendaciones",
+      fcolOrgs:"Organizaciones", fSubmit:"Envía un programa", fPartner:"Colabora con nosotros", fContact:"Contacto"
+    }
+  };
+
+  // t("key") -> string for the active language; t("key", 7) also fills {n}.
+  function t(k,n){
+    var s = (T[state.lang] || T.en)[k];
+    if(s == null) s = T.en[k];
+    if(s == null) s = k;
+    return n == null ? s : String(s).replace("{n}", n);
+  }
+  // Option lists are [canonicalEnglishValue, spanishLabel] so stored answers
+  // and category filters stay language-independent.
+  function loc(pair){ return state.lang === "es" ? pair[1] : pair[0]; }
+
+  // Categories match the live "What are you into?" screen
+  var CATS = [
+    ["STEM","STEM"],
+    ["Arts","Arte"],
+    ["Sports","Deportes"],
+    ["Business","Negocios"],
+    ["Leadership","Liderazgo"],
+    ["Community Service","Servicio comunitario"],
+    ["College Prep","Prep. universitaria"],
+    ["Internships","Prácticas"]
+  ];
+  function catLabel(v){
+    for(var i=0;i<CATS.length;i++){ if(CATS[i][0]===v) return loc(CATS[i]); }
+    return v;
+  }
+
+  // Returns a program with its Spanish fields merged in when Spanish is active.
+  // `category` is deliberately never translated here — it stays the filter key.
+  function P(p){
+    if(state.lang !== "es" || !p.es) return p;
+    var o = {}, k;
+    for(k in p){ o[k] = p[k]; }
+    for(k in p.es){ o[k] = p.es[k]; }
+    return o;
+  }
+
+  // Org names stay untranslated (proper nouns). Everything an org would realistically
+  // supply bilingually lives under `es`.
+  var PROGRAMS = [
+    { id:1, title:"Biotech Summer Lab Intensive", organization:"East Bay Science Collaborative", category:"STEM",
+      type:"Summer program", city:"Oakland", isFree:true, gradeMin:10, gradeMax:12,
+      deadlineLabel:"Closes in 6 days", soon:true, commitment:"6 weeks, Mon\u2013Thu",
+      description:"Six weeks of hands-on wet-lab work with a graduate-student mentor. You run one experiment start to finish, then present findings at a closing symposium. No prior lab experience expected.",
+      tags:["Lab work","Mentorship","Stipend"],
+      es:{ title:"Laboratorio Intensivo de Biotecnolog\u00eda de Verano", type:"Programa de verano",
+        deadlineLabel:"Cierra en 6 d\u00edas", commitment:"6 semanas, lun a jue",
+        description:"Seis semanas de trabajo pr\u00e1ctico en laboratorio con un mentor de posgrado. Realizas un experimento de principio a fin y presentas tus resultados en un simposio final. No se necesita experiencia previa.",
+        tags:["Trabajo de laboratorio","Mentor\u00eda","Estipendio"] } },
+    { id:2, title:"Youth Newsroom Fellowship", organization:"Bay Area Student Press", category:"Arts",
+      type:"After school", city:"Oakland", isFree:true, gradeMin:9, gradeMax:12,
+      deadlineLabel:"Closes Mar 14", soon:false, commitment:"8 weeks, Tue + Thu",
+      description:"Report and publish two stories about your own neighborhood. Editors work with you on pitching, interviewing, and revision. Published pieces run in a monthly print edition.",
+      tags:["Writing","Portfolio","Published work"],
+      es:{ title:"Beca de Redacci\u00f3n Juvenil", type:"Despu\u00e9s de clases",
+        deadlineLabel:"Cierra el 14 de marzo", commitment:"8 semanas, mar y jue",
+        description:"Reporta y publica dos historias sobre tu propio vecindario. Los editores trabajan contigo en la propuesta, las entrevistas y la revisi\u00f3n. Las piezas publicadas salen en una edici\u00f3n impresa mensual.",
+        tags:["Escritura","Portafolio","Trabajo publicado"] } },
+    { id:3, title:"Pre-College Architecture Studio", organization:"Oakland Design Center", category:"Arts",
+      type:"Summer program", city:"Oakland", isFree:false, cost:"$180 (aid available)", gradeMin:11, gradeMax:12,
+      deadlineLabel:"Closes in 12 days", soon:true, commitment:"4 weeks, weekday mornings",
+      description:"Design a small civic building for a real Oakland site. You leave with a physical model, drawings, and a reviewed portfolio piece that works for college applications.",
+      tags:["Portfolio","Studio critique","College credit"],
+      es:{ title:"Taller de Arquitectura Preuniversitario", type:"Programa de verano",
+        cost:"$180 (hay ayuda disponible)",
+        deadlineLabel:"Cierra en 12 d\u00edas", commitment:"4 semanas, ma\u00f1anas entre semana",
+        description:"Dise\u00f1a un peque\u00f1o edificio c\u00edvico para un sitio real de Oakland. Te llevas un modelo f\u00edsico, planos y una pieza de portafolio revisada que sirve para solicitudes universitarias.",
+        tags:["Portafolio","Cr\u00edtica de taller","Cr\u00e9dito universitario"] } },
+    { id:4, title:"Community Health Advocates", organization:"Alameda Youth Wellness", category:"Community Service",
+      type:"Year-round", city:"Berkeley", isFree:true, gradeMin:10, gradeMax:12,
+      deadlineLabel:"Rolling admission", soon:false, commitment:"School year, 4 hrs/week",
+      description:"Train as a peer health educator and run workshops at your own school. Includes a certification that counts toward volunteer hour requirements.",
+      tags:["Certification","Leadership","Service hours"],
+      es:{ title:"Promotores de Salud Comunitaria", type:"Todo el a\u00f1o",
+        deadlineLabel:"Admisi\u00f3n continua", commitment:"A\u00f1o escolar, 4 hrs/semana",
+        description:"Capac\u00edtate como educador de salud entre pares y organiza talleres en tu propia escuela. Incluye una certificaci\u00f3n que cuenta para tus horas de voluntariado.",
+        tags:["Certificaci\u00f3n","Liderazgo","Horas de servicio"] } },
+    { id:5, title:"Software Apprenticeship Track", organization:"Bridge Technology Program", category:"Internships",
+      type:"Internship", city:"Oakland", isFree:true, gradeMin:11, gradeMax:12,
+      deadlineLabel:"Closes in 3 days", soon:true, commitment:"10 weeks, paid",
+      description:"A paid summer placement on a real engineering team. First two weeks are structured training; the rest is shipping small features with a code reviewer assigned to you.",
+      tags:["Paid","Interview prep","Mentorship"],
+      es:{ title:"Aprendizaje en Desarrollo de Software", type:"Pr\u00e1cticas",
+        deadlineLabel:"Cierra en 3 d\u00edas", commitment:"10 semanas, pagado",
+        description:"Una colocaci\u00f3n pagada de verano en un equipo real de ingenier\u00eda. Las primeras dos semanas son de capacitaci\u00f3n estructurada; el resto es publicar funciones peque\u00f1as con un revisor de c\u00f3digo asignado a ti.",
+        tags:["Pagado","Preparaci\u00f3n de entrevistas","Mentor\u00eda"] } },
+    { id:6, title:"Culinary Arts Weekend Program", organization:"West Oakland Kitchen Project", category:"Arts",
+      type:"Weekend", city:"Oakland", isFree:true, gradeMin:9, gradeMax:12,
+      deadlineLabel:"Closes Apr 2", soon:false, commitment:"12 Saturdays",
+      description:"Professional kitchen fundamentals taught by working line cooks, ending in a food-handler certification and a paid catering shift.",
+      tags:["Certification","Paid shift","Hands-on"],
+      es:{ title:"Programa de Artes Culinarias de Fin de Semana", type:"Fin de semana",
+        deadlineLabel:"Cierra el 2 de abril", commitment:"12 s\u00e1bados",
+        description:"Fundamentos de cocina profesional ense\u00f1ados por cocineros en activo, con certificaci\u00f3n de manejo de alimentos y un turno de banquetes pagado al final.",
+        tags:["Certificaci\u00f3n","Turno pagado","Pr\u00e1ctico"] } },
+    { id:7, title:"Student Government Leadership Summit", organization:"Bay Youth Civic Institute", category:"Leadership",
+      type:"Summer program", city:"Oakland", isFree:true, gradeMin:10, gradeMax:12,
+      deadlineLabel:"Closes in 9 days", soon:true, commitment:"1 week, full days",
+      description:"A week of running mock city council sessions with sitting local officials. You draft and defend one real policy proposal in front of a panel.",
+      tags:["Public speaking","Civics","Recommendation letter"],
+      es:{ title:"Cumbre de Liderazgo Estudiantil", type:"Programa de verano",
+        deadlineLabel:"Cierra en 9 d\u00edas", commitment:"1 semana, d\u00edas completos",
+        description:"Una semana de sesiones simuladas del concejo municipal con funcionarios locales en funciones. Redactas y defiendes una propuesta de pol\u00edtica real ante un panel.",
+        tags:["Hablar en p\u00fablico","Civismo","Carta de recomendaci\u00f3n"] } },
+    { id:8, title:"College Essay & Application Lab", organization:"First-Gen College Network", category:"College Prep",
+      type:"After school", city:"Oakland", isFree:true, gradeMin:11, gradeMax:12,
+      deadlineLabel:"Closes Sep 8", soon:false, commitment:"10 weeks, Wednesdays",
+      description:"Built for first-generation applicants. You leave with a finished personal statement, a school list, and a completed FAFSA walkthrough.",
+      tags:["Essay coaching","FAFSA help","First-gen"],
+      es:{ title:"Taller de Ensayo y Solicitud Universitaria", type:"Despu\u00e9s de clases",
+        deadlineLabel:"Cierra el 8 de septiembre", commitment:"10 semanas, mi\u00e9rcoles",
+        description:"Hecho para estudiantes de primera generaci\u00f3n. Te vas con una declaraci\u00f3n personal terminada, una lista de universidades y la FAFSA explicada paso a paso.",
+        tags:["Asesor\u00eda de ensayo","Ayuda con FAFSA","Primera generaci\u00f3n"] } },
+    { id:9, title:"Youth Sports Coaching Corps", organization:"Oakland Parks Youth League", category:"Sports",
+      type:"Year-round", city:"Oakland", isFree:true, gradeMin:10, gradeMax:12,
+      deadlineLabel:"Rolling admission", soon:false, commitment:"Weekends, seasonal",
+      description:"Get certified as a youth coach and lead a weekend team of elementary schoolers. Paid stipend after the first season.",
+      tags:["Certification","Stipend","Leadership"],
+      es:{ title:"Cuerpo Juvenil de Entrenadores Deportivos", type:"Todo el a\u00f1o",
+        deadlineLabel:"Admisi\u00f3n continua", commitment:"Fines de semana, por temporada",
+        description:"Certif\u00edcate como entrenador juvenil y dirige un equipo de ni\u00f1os de primaria los fines de semana. Recibes un estipendio pagado despu\u00e9s de la primera temporada.",
+        tags:["Certificaci\u00f3n","Estipendio","Liderazgo"] } },
+    { id:10, title:"Young Entrepreneurs Accelerator", organization:"East Bay Startup Alliance", category:"Business",
+      type:"Summer program", city:"Berkeley", isFree:false, cost:"$95 (waivers available)", gradeMin:9, gradeMax:12,
+      deadlineLabel:"Closes in 5 days", soon:true, commitment:"6 weeks, evenings",
+      description:"Take one idea from sketch to a pitch in front of local founders. Teams that place receive a small seed grant to actually build it.",
+      tags:["Pitch practice","Seed grant","Team project"],
+      es:{ title:"Aceleradora de J\u00f3venes Emprendedores", type:"Programa de verano",
+        cost:"$95 (hay exenciones)",
+        deadlineLabel:"Cierra en 5 d\u00edas", commitment:"6 semanas, por las tardes",
+        description:"Lleva una idea del boceto a un pitch frente a fundadores locales. Los equipos que califican reciben una peque\u00f1a beca semilla para construirla de verdad.",
+        tags:["Pr\u00e1ctica de pitch","Beca semilla","Proyecto en equipo"] } }
+  ];
+
+  var TABS = [
+    { id:"explore", key:"tab_explore", icon:ic.search },
+    { id:"map",     key:"tab_map",     icon:ic.map },
+    { id:"quiz",    key:"tab_quiz",    icon:ic.bulb },
+    { id:"majors",  key:"tab_majors",  icon:ic.compass },
+    { id:"saved",   key:"tab_saved",   icon:ic.bookmark },
+    { id:"orgs",    key:"tab_orgs",    icon:ic.building }
+  ];
+
+  var state = {
+    theme:"dark", lang:"en", mode:"app", tab:"explore", saved:{1:true}, filter:"All", q:"",
+    loaded:{}, detail:null, quizStep:0, quizPicks:{}, mmStep:-1, mmPicks:{}, orgFree:false, orgDesc:""
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var body=$("body"), tabbar=$("tabbar"), brandbar=$("brandbar"), safehint=$("safehint");
+  var detail=$("detail"), dBody=$("dBody"), drawer=$("drawer"), scrim=$("scrim");
+
+  function savedCount(){ var n=0; for(var k in state.saved){ if(state.saved[k]) n++; } return n; }
+
+  function cardHTML(p0){
+    var p = P(p0);
+    var on = !!state.saved[p.id];
+    var chips = '<span class="chip">'+esc(catLabel(p0.category))+'</span>';
+    if(p.isFree) chips += '<span class="chip free">'+esc(t("free"))+'</span>';
+    if(p.soon)   chips += '<span class="chip soon">'+esc(p.deadlineLabel)+'</span>';
+    return '<article class="card" data-open="'+p.id+'">'+
+      '<button class="bm '+(on?'on':'')+'" data-save="'+p.id+'" aria-pressed="'+on+'" aria-label="'+esc(t("saveAria")+' '+p.title)+'">'+svg(ic.bookmark,16)+'</button>'+
+      '<div class="chips">'+chips+'</div>'+
+      '<h3>'+esc(p.title)+'</h3>'+
+      '<div class="org">'+esc(p.organization)+'</div>'+
+      '<div class="meta">'+
+        '<span>'+svg(ic.pin,13)+esc(p.city)+'</span>'+
+        '<span>'+svg(ic.cap,13)+esc(t("grades"))+' '+p.gradeMin+'\u2013'+p.gradeMax+'</span>'+
+        '<span>'+svg(ic.clock,13)+esc(p.commitment)+'</span>'+
+      '</div></article>';
+  }
+
+  function skeletons(n){
+    var h="";
+    for(var i=0;i<n;i++){
+      h += '<div class="skel"><div class="sk" style="width:34%;height:16px;border-radius:99px"></div>'+
+           '<div class="sk" style="width:82%;margin-top:13px"></div>'+
+           '<div class="sk" style="width:52%;margin-top:8px"></div>'+
+           '<div class="sk" style="width:66%;margin-top:15px;height:9px"></div></div>';
+    }
+    return h;
+  }
+
+  // ---------------- Explore (also carries the old Home content) ----------------
+  function screenExplore(){
+    if(!state.loaded.explore){
+      setTimeout(function(){ state.loaded.explore=true; if(state.tab==="explore") render(); }, 900);
+      return '<div class="pad" style="padding-top:6px">'+
+        '<div class="searchbar">'+svg(ic.search,17)+'<input placeholder="'+esc(t("searchPrograms"))+'" disabled></div>'+
+        skeletons(4)+'</div>';
+    }
+    var soon = PROGRAMS.filter(function(p){ return p.soon; });
+    var list = PROGRAMS.filter(function(p){
+      var okCat = state.filter==="All" || p.category===state.filter;
+      var q = state.q.toLowerCase();
+      // Search both languages so a query keeps working across a language switch.
+      var lp = P(p);
+      var okQ = !q ||
+        p.title.toLowerCase().indexOf(q)>-1 ||
+        lp.title.toLowerCase().indexOf(q)>-1 ||
+        p.organization.toLowerCase().indexOf(q)>-1;
+      return okCat && okQ;
+    });
+
+    var h = '<div class="pad fade" style="padding-top:6px">';
+
+    h += '<div style="background:var(--primary);color:var(--primary-fg);border-radius:var(--radius);padding:16px;margin-bottom:16px">'+
+           '<div class="eyebrow" style="color:inherit;opacity:.75">'+esc(t("closingSoon"))+'</div>'+
+           '<div style="font-size:17px;font-weight:650;margin:7px 0 3px;letter-spacing:-.01em">'+esc(t("deadlinesWeek", soon.length))+'</div>'+
+           '<div style="font-size:13px;opacity:.85;line-height:1.45">'+esc(t("bridgeNote"))+'</div>'+
+         '</div>';
+
+    h += '<div class="searchbar">'+svg(ic.search,17)+'<input id="q" placeholder="'+esc(t("searchPrograms"))+'" value="'+esc(state.q)+'"></div>';
+    h += '<div class="filters">';
+    [["All", t("all")]].concat(CATS).forEach(function(c){
+      h += '<button data-filter="'+esc(c[0])+'" aria-pressed="'+(state.filter===c[0])+'">'+esc(loc(c))+'</button>';
+    });
+    h += '</div>';
+
+    if(!list.length){
+      h += '<div style="text-align:center;padding:44px 20px">'+
+             '<div style="color:var(--muted-fg);margin-bottom:12px">'+svg(ic.search,30)+'</div>'+
+             '<div style="font-size:15px;font-weight:650;margin-bottom:5px">'+esc(t("noMatch"))+'</div>'+
+             '<div style="font-size:13px;color:var(--muted-fg);line-height:1.5;margin-bottom:18px">'+esc(t("noMatchSub"))+'</div>'+
+             '<button class="btn ghost" data-clear="1" style="width:auto;padding:11px 20px;font-size:13.5px">'+esc(t("clearFilters"))+'</button></div>';
+    } else {
+      h += '<div style="font-size:12.5px;color:var(--muted-fg);margin-bottom:11px;font-weight:500">'+list.length+' '+esc(t("programWord"))+(list.length===1?'':'s')+'</div>';
+      list.forEach(function(p){ h += cardHTML(p); });
+    }
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- Map ----------------
+  function screenMap(){
+    var dark = state.theme==="dark";
+    var land = dark ? "#16262B" : "#DDE7E5", road = dark ? "#1E353B" : "#EEF3F2",
+        block = dark ? "#132227" : "#D2E0DC", water = dark ? "#14282F" : "#C5D9DE";
+    var pins = [[86,168],[168,104],[248,196],[124,268],[214,318],[62,330]];
+    var teal = dark ? "#38B6B8" : "#248D8F";
+
+    var h = '<div class="fade"><div style="position:relative;height:340px;overflow:hidden">'+
+      '<svg viewBox="0 0 354 340" width="100%" height="100%" style="display:block">'+
+      '<rect width="354" height="340" fill="'+land+'"/>'+
+      '<path d="M-10 108 H364 M-10 232 H364 M96 -10 V352 M242 -10 V352" stroke="'+road+'" stroke-width="17"/>'+
+      '<path d="M-10 168 L364 92" stroke="'+road+'" stroke-width="12"/>'+
+      '<rect x="12" y="120" width="70" height="98" fill="'+block+'"/>'+
+      '<rect x="256" y="240" width="86" height="92" fill="'+block+'"/>'+
+      '<path d="M0 300 Q90 268 180 300 T354 288 V340 H0 Z" fill="'+water+'"/>';
+    pins.forEach(function(p,i){
+      h += '<g transform="translate('+p[0]+','+p[1]+')">'+
+             '<ellipse cy="2" rx="8" ry="3" fill="rgba(0,0,0,.18)"/>'+
+             '<path d="M0 0 C -9 -12 -13 -17 -13 -23 a13 13 0 1 1 26 0 c0 6 -4 11 -13 23z" fill="'+(i===0?"#C2410C":teal)+'"/>'+
+             '<circle cy="-23" r="5" fill="#fff"/></g>';
+    });
+    h += '</svg>'+
+      '<div style="position:absolute;top:12px;left:16px;right:16px" class="searchbar">'+svg(ic.search,17)+'<input placeholder="'+esc(t("searchArea"))+'" disabled></div></div>';
+
+    h += '<div style="background:var(--background);border-radius:20px 20px 0 0;margin-top:-20px;position:relative;padding:9px 0 0">'+
+           '<div style="width:38px;height:4px;border-radius:99px;background:var(--border);margin:0 auto 13px"></div>'+
+           '<div class="pad"><div class="eyebrow" style="margin-bottom:11px">'+esc(t("areaCount", pins.length))+'</div>'+
+           cardHTML(PROGRAMS[1]) + cardHTML(PROGRAMS[5]) + '</div></div>';
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- Quiz (mirrors the live screen) ----------------
+  // Grade is stored as a canonical English value; GRADE_NUM maps it to the
+  // gradeMin/gradeMax range every program already carries.
+  var GRADES = [
+    ["9th grade","9.\u00ba grado"],
+    ["10th grade","10.\u00ba grado"],
+    ["11th grade","11.\u00ba grado"],
+    ["12th grade","12.\u00ba grado"]
+  ];
+  var GRADE_NUM = { "9th grade":9, "10th grade":10, "11th grade":11, "12th grade":12 };
+  function gradeLabel(v){
+    for(var i=0;i<GRADES.length;i++){ if(GRADES[i][0]===v) return loc(GRADES[i]); }
+    return v;
+  }
+  // The grade the student picked in the quiz, or null if they haven't yet.
+  function studentGrade(){
+    var g = (state.quizPicks.grade || [])[0];
+    return g ? GRADE_NUM[g] : null;
+  }
+  function gradeFits(p, g){ return g == null || (g >= p.gradeMin && g <= p.gradeMax); }
+
+  var QUIZ = [
+    { key:"grade", tk:"q0t", sk:"q0s", single:true, options:GRADES },
+    { key:"interests", tk:"q1t", sk:"q1s", options:CATS },
+    { key:"time", tk:"q2t", sk:"q2s", options:[
+      ["A few hours a week","Unas horas por semana"],
+      ["Weekends only","Solo fines de semana"],
+      ["A full summer","Todo el verano"],
+      ["School breaks","Vacaciones escolares"],
+      ["Evenings","Por las tardes"],
+      ["Flexible","Flexible"]
+    ] },
+    { key:"goal", tk:"q3t", sk:"q3s", options:[
+      ["Getting paid","Que sea pagado"],
+      ["A portfolio piece","Algo para mi portafolio"],
+      ["Meeting people","Conocer gente"],
+      ["College credit","Cr\u00e9ditos universitarios"],
+      ["A certification","Una certificaci\u00f3n"],
+      ["Service hours","Horas de servicio"]
+    ] }
+  ];
+
+  function quizPicked(key){ return state.quizPicks[key] || []; }
+
+  function screenQuiz(){
+    if(state.quizStep >= QUIZ.length){
+      var picks = quizPicked("interests");
+      var g = studentGrade();
+      var eligible = PROGRAMS.filter(function(p){ return gradeFits(p, g); });
+      var matches = eligible.filter(function(p){ return picks.indexOf(p.category)>-1; });
+      var narrowed = false;
+      if(matches.length < 2){
+        narrowed = matches.length > 0 || picks.length > 0;
+        matches = eligible.length ? eligible : PROGRAMS;
+      }
+      matches = matches.slice(0,4);
+      var h = '<div class="pad fade" style="padding-top:6px">'+
+        '<div style="text-align:center;padding:20px 8px 20px">'+
+          '<div class="pill">'+svg(ic.spark,16)+esc(t("personalized"))+'</div>'+
+          '<div style="font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin:16px 0 8px">'+esc(t("matchesTitle"))+'</div>'+
+          '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.55">'+esc(t("matchesSub", matches.length))+'</div>'+
+        '</div>';
+      if(g != null){
+        var gl = gradeLabel(quizPicked("grade")[0]);
+        h += '<div class="note" style="margin-bottom:14px"><span class="ic">'+svg(narrowed?ic.info:ic.cap,17)+'</span>'+
+             '<span>'+esc(t(narrowed ? "noGradeMatch" : "gradeFilterNote", gl))+'</span></div>';
+      }
+      matches.forEach(function(p){ h += cardHTML(p); });
+      h += '<button class="btn ghost" data-quiz="reset" style="margin-top:6px">'+esc(t("retake"))+'</button>';
+      return h + '</div><div style="height:18px"></div>';
+    }
+
+    var step = QUIZ[state.quizStep];
+    var picked = quizPicked(step.key);
+
+    var h = '<div class="pad fade" style="padding-top:6px">';
+    h += '<div style="text-align:center;padding:14px 4px 0">'+
+           '<div class="pill">'+svg(ic.spark,16)+esc(t("personalized"))+'</div>'+
+           '<div style="font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:16px 0 10px">'+esc(t("quizTitle"))+'</div>'+
+           '<div style="font-size:14px;color:var(--muted-fg);line-height:1.5">'+esc(t("quizIntro", QUIZ.length))+'</div>'+
+         '</div>';
+
+    h += '<div class="dots">';
+    for(var i=0;i<QUIZ.length;i++){ h += '<i class="'+(i===state.quizStep?'on':'')+'"></i>'; }
+    h += '</div>';
+
+    h += '<div class="quizcard">'+
+           '<div style="font-size:22px;font-weight:700;letter-spacing:-.025em;margin-bottom:7px">'+esc(t(step.tk))+'</div>'+
+           '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.5;margin-bottom:18px">'+esc(t(step.sk))+'</div>'+
+           '<div class="optgrid">';
+    step.options.forEach(function(o){
+      var on = picked.indexOf(o[0])>-1;
+      h += '<button class="opt" data-pick="'+esc(o[0])+'" data-key="'+esc(step.key)+'" aria-pressed="'+on+'">'+esc(loc(o))+'</button>';
+    });
+    h += '</div>'+
+         '<button class="btn" data-quiz="next" '+(picked.length?'':'disabled')+'>'+esc(t("continueBtn"))+'</button>'+
+         (picked.length ? '' : '<div style="text-align:center;font-size:12px;color:var(--muted-fg);margin-top:11px">'+esc(t("pickOne"))+'</div>')+
+       '</div>';
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+
+  // ---------------- Major Matcher ----------------
+  // Options are [canonicalEnglishValue, spanishLabel] pairs, same pattern as CATS,
+  // so stored answers and the scoring weights stay language-independent.
+  var MMQ = [
+    { key:"subjects", tk:"mmq1t", max:3, hint:"mmUpTo3", options:[
+      ["Math & Statistics","Matem\u00e1ticas y estad\u00edstica"],
+      ["Science","Ciencias"],
+      ["Computer Science & Technology","Computaci\u00f3n y tecnolog\u00eda"],
+      ["Writing & Literature","Escritura y literatura"],
+      ["History & Social Sciences","Historia y ciencias sociales"],
+      ["Business & Economics","Negocios y econom\u00eda"],
+      ["Art & Design","Arte y dise\u00f1o"],
+      ["Languages","Idiomas"],
+      ["Psychology & Human Behavior","Psicolog\u00eda y conducta humana"]
+    ]},
+    { key:"doing", tk:"mmq2t", max:0, hint:"mmPickAll", options:[
+      ["Building things","Construir cosas"],
+      ["Solving difficult problems","Resolver problemas dif\u00edciles"],
+      ["Working with technology","Trabajar con tecnolog\u00eda"],
+      ["Creating things","Crear cosas"],
+      ["Communicating ideas","Comunicar ideas"],
+      ["Investigating how things work","Investigar c\u00f3mo funcionan las cosas"],
+      ["Helping people","Ayudar a la gente"],
+      ["Analyzing information","Analizar informaci\u00f3n"],
+      ["Leading projects","Liderar proyectos"]
+    ]},
+    { key:"scenario", tk:"mmq3t", max:1, hint:"mmPickOneOpt", wide:true, options:[
+      ["Designing a robot that solves a real-world problem","Dise\u00f1ar un robot que resuelva un problema real"],
+      ["Starting a company and creating a product","Fundar una empresa y crear un producto"],
+      ["Studying how the human brain works","Estudiar c\u00f3mo funciona el cerebro humano"],
+      ["Designing an app or website","Dise\u00f1ar una app o un sitio web"],
+      ["Researching climate change","Investigar el cambio clim\u00e1tico"],
+      ["Creating a campaign that changes people's opinions","Crear una campa\u00f1a que cambie opiniones"],
+      ["Designing buildings or spaces","Dise\u00f1ar edificios o espacios"],
+      ["Helping communities solve problems","Ayudar a comunidades a resolver problemas"]
+    ]},
+    { key:"solving", tk:"mmq4t", max:2, hint:"mmUpTo2", options:[
+      ["Analyzing data and finding patterns","Analizar datos y encontrar patrones"],
+      ["Experimenting and testing ideas","Experimentar y probar ideas"],
+      ["Thinking through complex concepts","Pensar a fondo conceptos complejos"],
+      ["Designing creative solutions","Dise\u00f1ar soluciones creativas"],
+      ["Working with other people","Trabajar con otras personas"],
+      ["Building and testing things","Construir y probar cosas"]
+    ]},
+    { key:"env", tk:"mmq5t", max:2, hint:"mmUpTo2", options:[
+      ["Laboratory","Laboratorio"],
+      ["Technology/office","Tecnolog\u00eda / oficina"],
+      ["Hands-on/building","Manos a la obra / construcci\u00f3n"],
+      ["Creative studio","Estudio creativo"],
+      ["Healthcare environment","Entorno de salud"],
+      ["Outdoors/field work","Al aire libre / trabajo de campo"],
+      ["Community/social environment","Entorno comunitario y social"],
+      ["Startup/entrepreneurial environment","Ambiente de startup / emprendimiento"]
+    ]},
+    { key:"values", tk:"mmq6t", max:3, hint:"mmUpTo3", options:[
+      ["Financial opportunity","Oportunidad econ\u00f3mica"],
+      ["Making an impact","Generar impacto"],
+      ["Innovation","Innovaci\u00f3n"],
+      ["Intellectual challenge","Reto intelectual"],
+      ["Creativity","Creatividad"],
+      ["Helping people","Ayudar a la gente"],
+      ["Discovery/research","Descubrimiento e investigaci\u00f3n"],
+      ["Leadership","Liderazgo"]
+    ]},
+    { key:"feeling", tk:"mmq7t", max:1, hint:"mmPickOneOpt", wide:true, options:[
+      ["I already have an idea","Ya tengo una idea"],
+      ["I have a few ideas","Tengo algunas ideas"],
+      ["I have no idea","No tengo ni idea"],
+      ["I want to explore completely new areas","Quiero explorar \u00e1reas totalmente nuevas"]
+    ]}
+  ];
+
+  // Canonical value -> [en, es] label, for rendering matched-trait chips.
+  var MMLBL = {};
+  MMQ.forEach(function(q){ q.options.forEach(function(o){ MMLBL[o[0]] = o; }); });
+  function mmLabel(v){ return MMLBL[v] ? loc(MMLBL[v]) : v; }
+
+  // Each major scores points when the student's picks appear in `w` (weight map).
+  // Percentages shown are relative recommendation scores, and the UI says so.
+  // `cat` links each major to an existing Explore category so "Explore
+  // Opportunities" lands on real BayReach programs.
+  var MAJORS = [
+    { n:["Computer Science","Ciencias de la Computaci\u00f3n"], cat:"STEM",
+      d:["Programming, algorithms, and how software systems are built \u2014 from apps to AI.",
+         "Programaci\u00f3n, algoritmos y c\u00f3mo se construye el software \u2014 de las apps a la IA."],
+      careers:[["Software Engineer","Ingeniero(a) de software"],["Data Scientist","Cient\u00edfico(a) de datos"],["Cybersecurity Analyst","Analista de ciberseguridad"],["AI/ML Engineer","Ingeniero(a) de IA/ML"]],
+      rel:[["Computer Engineering","Ingenier\u00eda en Computaci\u00f3n"],["Data Science","Ciencia de Datos"],["Applied Mathematics","Matem\u00e1ticas Aplicadas"],["Robotics","Rob\u00f3tica"]],
+      w:{"Computer Science & Technology":3,"Math & Statistics":2,"Solving difficult problems":2,"Working with technology":2,"Building things":1,"Analyzing information":1,"Designing an app or website":3,"Designing a robot that solves a real-world problem":1,"Analyzing data and finding patterns":2,"Building and testing things":1,"Technology/office":2,"Innovation":1,"Intellectual challenge":1,"Financial opportunity":1} },
+    { n:["Mechanical Engineering","Ingenier\u00eda Mec\u00e1nica"], cat:"STEM",
+      d:["Designing, building, and testing physical things \u2014 machines, robots, and moving parts.",
+         "Dise\u00f1ar, construir y probar cosas f\u00edsicas \u2014 m\u00e1quinas, robots y piezas en movimiento."],
+      careers:[["Mechanical Engineer","Ingeniero(a) mec\u00e1nico(a)"],["Robotics Engineer","Ingeniero(a) en rob\u00f3tica"],["Product Design Engineer","Ingeniero(a) de dise\u00f1o de producto"],["Aerospace Engineer","Ingeniero(a) aeroespacial"]],
+      rel:[["Civil Engineering","Ingenier\u00eda Civil"],["Electrical Engineering","Ingenier\u00eda El\u00e9ctrica"],["Robotics","Rob\u00f3tica"],["Industrial Design","Dise\u00f1o Industrial"]],
+      w:{"Building things":3,"Math & Statistics":2,"Science":1,"Designing a robot that solves a real-world problem":3,"Building and testing things":2,"Experimenting and testing ideas":1,"Hands-on/building":2,"Solving difficult problems":2,"Innovation":1,"Designing creative solutions":1} },
+    { n:["Biology (Pre-Med)","Biolog\u00eda (pre-medicina)"], cat:"STEM",
+      d:["Living systems from cells to ecosystems \u2014 the classic launchpad for medicine and research.",
+         "Los sistemas vivos, de las c\u00e9lulas a los ecosistemas \u2014 la base cl\u00e1sica para medicina e investigaci\u00f3n."],
+      careers:[["Physician (pre-med path)","M\u00e9dico(a) (ruta pre-med)"],["Biomedical Researcher","Investigador(a) biom\u00e9dico(a)"],["Physician Assistant","Asistente m\u00e9dico(a)"],["Genetic Counselor","Consejero(a) gen\u00e9tico(a)"]],
+      rel:[["Biochemistry","Bioqu\u00edmica"],["Neuroscience","Neurociencia"],["Public Health","Salud P\u00fablica"],["Molecular Biology","Biolog\u00eda Molecular"]],
+      w:{"Science":3,"Laboratory":2,"Healthcare environment":2,"Investigating how things work":2,"Experimenting and testing ideas":2,"Helping people":1,"Discovery/research":2,"Studying how the human brain works":1} },
+    { n:["Psychology","Psicolog\u00eda"], cat:"Community Service",
+      d:["Why people think, feel, and act the way they do \u2014 and how to use that to help them.",
+         "Por qu\u00e9 la gente piensa, siente y act\u00faa como lo hace \u2014 y c\u00f3mo usar eso para ayudar."],
+      careers:[["Clinical Psychologist","Psic\u00f3logo(a) cl\u00ednico(a)"],["School Counselor","Consejero(a) escolar"],["UX Researcher","Investigador(a) de UX"],["Social Worker","Trabajador(a) social"]],
+      rel:[["Cognitive Science","Ciencia Cognitiva"],["Neuroscience","Neurociencia"],["Sociology","Sociolog\u00eda"],["Human Development","Desarrollo Humano"]],
+      w:{"Psychology & Human Behavior":3,"Studying how the human brain works":3,"Helping people":2,"Investigating how things work":1,"Working with other people":1,"Community/social environment":1,"Science":1,"Discovery/research":1} },
+    { n:["Business Administration","Administraci\u00f3n de Empresas"], cat:"Business",
+      d:["How organizations run and grow \u2014 strategy, money, marketing, and leading teams.",
+         "C\u00f3mo funcionan y crecen las organizaciones \u2014 estrategia, dinero, marketing y liderazgo."],
+      careers:[["Product Manager","Gerente de producto"],["Marketing Manager","Gerente de marketing"],["Financial Analyst","Analista financiero(a)"],["Entrepreneur","Emprendedor(a)"]],
+      rel:[["Economics","Econom\u00eda"],["Finance","Finanzas"],["Marketing","Marketing"],["Entrepreneurship","Emprendimiento"]],
+      w:{"Business & Economics":3,"Starting a company and creating a product":3,"Leading projects":2,"Leadership":2,"Financial opportunity":2,"Startup/entrepreneurial environment":2,"Working with other people":1,"Communicating ideas":1} },
+    { n:["Graphic Design","Dise\u00f1o Gr\u00e1fico"], cat:"Arts",
+      d:["Visual communication \u2014 turning ideas into images, interfaces, and brands people connect with.",
+         "Comunicaci\u00f3n visual \u2014 convertir ideas en im\u00e1genes, interfaces y marcas que conectan."],
+      careers:[["Graphic Designer","Dise\u00f1ador(a) gr\u00e1fico(a)"],["UX/UI Designer","Dise\u00f1ador(a) UX/UI"],["Brand Designer","Dise\u00f1ador(a) de marca"],["Motion Designer","Dise\u00f1ador(a) de motion"]],
+      rel:[["Digital Media","Medios Digitales"],["Industrial Design","Dise\u00f1o Industrial"],["Animation","Animaci\u00f3n"],["Marketing","Marketing"]],
+      w:{"Art & Design":3,"Creating things":2,"Designing creative solutions":2,"Creative studio":2,"Creativity":2,"Designing an app or website":1,"Creating a campaign that changes people's opinions":1,"Communicating ideas":1} },
+    { n:["Environmental Science","Ciencias Ambientales"], cat:"STEM",
+      d:["Climate, ecosystems, and sustainability \u2014 science aimed at real problems outdoors.",
+         "Clima, ecosistemas y sostenibilidad \u2014 ciencia enfocada en problemas reales al aire libre."],
+      careers:[["Environmental Scientist","Cient\u00edfico(a) ambiental"],["Conservation Specialist","Especialista en conservaci\u00f3n"],["Climate Analyst","Analista clim\u00e1tico(a)"],["Environmental Engineer","Ingeniero(a) ambiental"]],
+      rel:[["Ecology","Ecolog\u00eda"],["Earth Science","Ciencias de la Tierra"],["Environmental Policy","Pol\u00edtica Ambiental"],["Marine Biology","Biolog\u00eda Marina"]],
+      w:{"Science":2,"Researching climate change":3,"Outdoors/field work":3,"Investigating how things work":1,"Making an impact":2,"Discovery/research":1,"Analyzing data and finding patterns":1,"Helping communities solve problems":1} },
+    { n:["Nursing & Public Health","Enfermer\u00eda y Salud P\u00fablica"], cat:"Community Service",
+      d:["Caring for people directly and keeping whole communities healthy.",
+         "Cuidar a las personas directamente y mantener sanas a comunidades enteras."],
+      careers:[["Registered Nurse","Enfermero(a) titulado(a)"],["Public Health Specialist","Especialista en salud p\u00fablica"],["Community Health Educator","Educador(a) de salud comunitaria"],["Nurse Practitioner","Enfermero(a) de pr\u00e1ctica avanzada"]],
+      rel:[["Health Sciences","Ciencias de la Salud"],["Kinesiology","Kinesiolog\u00eda"],["Nutrition","Nutrici\u00f3n"],["Pre-Med","Pre-medicina"]],
+      w:{"Healthcare environment":3,"Helping people":3,"Working with other people":2,"Science":1,"Community/social environment":1,"Making an impact":1} },
+    { n:["Communications & Media","Comunicaci\u00f3n y Medios"], cat:"Arts",
+      d:["Storytelling, persuasion, and media \u2014 shaping how ideas travel and opinions form.",
+         "Narrativa, persuasi\u00f3n y medios \u2014 c\u00f3mo viajan las ideas y se forman las opiniones."],
+      careers:[["Journalist","Periodista"],["Social Media Strategist","Estratega de redes sociales"],["Public Relations Specialist","Especialista en relaciones p\u00fablicas"],["Content Producer","Productor(a) de contenido"]],
+      rel:[["Journalism","Periodismo"],["Media Studies","Estudios de Medios"],["Marketing","Marketing"],["Film","Cine"]],
+      w:{"Writing & Literature":2,"Communicating ideas":3,"Creating a campaign that changes people's opinions":3,"Languages":1,"Creativity":1,"Creating things":1,"Working with other people":1} },
+    { n:["Political Science & Public Policy","Ciencia Pol\u00edtica y Pol\u00edticas P\u00fablicas"], cat:"Leadership",
+      d:["Power, government, and community change \u2014 how decisions get made and how to change them.",
+         "Poder, gobierno y cambio comunitario \u2014 c\u00f3mo se toman las decisiones y c\u00f3mo cambiarlas."],
+      careers:[["Policy Analyst","Analista de pol\u00edticas p\u00fablicas"],["Lawyer (pre-law path)","Abogado(a) (ruta pre-law)"],["City Planner","Planificador(a) urbano(a)"],["Nonprofit Director","Director(a) de organizaci\u00f3n sin fines de lucro"]],
+      rel:[["Sociology","Sociolog\u00eda"],["International Relations","Relaciones Internacionales"],["Urban Studies","Estudios Urbanos"],["Ethnic Studies","Estudios \u00c9tnicos"]],
+      w:{"History & Social Sciences":3,"Helping communities solve problems":3,"Leadership":1,"Making an impact":2,"Communicating ideas":1,"Community/social environment":2,"Thinking through complex concepts":1,"Working with other people":1} },
+    { n:["Data Science & Statistics","Ciencia de Datos y Estad\u00edstica"], cat:"STEM",
+      d:["Finding the story hidden in numbers \u2014 statistics, coding, and evidence-driven decisions.",
+         "Encontrar la historia escondida en los n\u00fameros \u2014 estad\u00edstica, c\u00f3digo y decisiones con evidencia."],
+      careers:[["Data Analyst","Analista de datos"],["Machine Learning Engineer","Ingeniero(a) de machine learning"],["Biostatistician","Bioestad\u00edstico(a)"],["Quantitative Analyst","Analista cuantitativo(a)"]],
+      rel:[["Applied Mathematics","Matem\u00e1ticas Aplicadas"],["Computer Science","Ciencias de la Computaci\u00f3n"],["Economics","Econom\u00eda"],["Actuarial Science","Ciencias Actuariales"]],
+      w:{"Math & Statistics":3,"Analyzing information":2,"Analyzing data and finding patterns":3,"Computer Science & Technology":1,"Intellectual challenge":1,"Technology/office":1,"Discovery/research":1} },
+    { n:["Architecture","Arquitectura"], cat:"Arts",
+      d:["Designing buildings and spaces where art, engineering, and community meet.",
+         "Dise\u00f1ar edificios y espacios donde se encuentran el arte, la ingenier\u00eda y la comunidad."],
+      careers:[["Architect","Arquitecto(a)"],["Urban Designer","Dise\u00f1ador(a) urbano(a)"],["Interior Architect","Arquitecto(a) de interiores"],["Landscape Architect","Arquitecto(a) paisajista"]],
+      rel:[["Urban Planning","Planificaci\u00f3n Urbana"],["Civil Engineering","Ingenier\u00eda Civil"],["Interior Design","Dise\u00f1o de Interiores"],["Environmental Design","Dise\u00f1o Ambiental"]],
+      w:{"Art & Design":2,"Designing buildings or spaces":3,"Building things":1,"Creating things":1,"Designing creative solutions":2,"Creative studio":1,"Hands-on/building":1,"Math & Statistics":1,"Creativity":1} }
+  ];
+
+  function mmPicked(key){ return state.mmPicks[key] || []; }
+
+  // Score = sum of a major's weights over the student's picks. Percentages are
+  // scaled relative to the top-scoring major (45\u201395 range) \u2014 a recommendation
+  // score, disclosed as such in the UI, never a claim of measurement.
+  function mmResults(){
+    var picks = [];
+    MMQ.forEach(function(q){ if(q.key !== "feeling") picks = picks.concat(mmPicked(q.key)); });
+    var scored = MAJORS.map(function(m){
+      var sc = 0, hits = [];
+      picks.forEach(function(v){
+        if(m.w[v]){ sc += m.w[v]; if(hits.indexOf(v) < 0) hits.push(v); }
+      });
+      hits.sort(function(a,b){ return (m.w[b]||0) - (m.w[a]||0); });
+      return { m:m, s:sc, hits:hits };
+    }).filter(function(r){ return r.s > 0; });
+    scored.sort(function(a,b){ return b.s - a.s; });
+    if(!scored.length) scored = MAJORS.slice(0,3).map(function(m){ return { m:m, s:1, hits:[] }; });
+    return scored.slice(0,5);
+  }
+
+  function mmChiprow(labelKey, items, cls, prefix){
+    var h = '<div class="eyebrow" style="margin:14px 0 8px">'+esc(t(labelKey))+'</div><div class="chips" style="margin-bottom:0">';
+    items.forEach(function(x){ h += '<span class="chip'+(cls?' '+cls:'')+'">'+(prefix||'')+esc(x)+'</span>'; });
+    return h + '</div>';
+  }
+
+  function screenMajors(){
+    var h = '<div class="pad fade" style="padding-top:6px">';
+
+    // ---- Intro ----
+    if(state.mmStep < 0){
+      h += '<div style="text-align:center;padding:14px 4px 22px">'+
+             '<div class="pill">'+svg(ic.compass,16)+esc(t("mmPill"))+'</div>'+
+             '<div style="font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:16px 0 10px">'+esc(t("mmIntroTitle"))+'</div>'+
+             '<div style="font-size:14px;color:var(--muted-fg);line-height:1.55">'+esc(t("mmIntroSub"))+'</div>'+
+           '</div>';
+      [[ic.bulb,"mmFeat1t","mmFeat1d"],[ic.cap,"mmFeat2t","mmFeat2d"],[ic.target,"mmFeat3t","mmFeat3d"]].forEach(function(f){
+        h += '<div class="feat"><span class="ic">'+svg(f[0],19)+'</span><div><h4>'+esc(t(f[1]))+'</h4><p>'+esc(t(f[2]))+'</p></div></div>';
+      });
+      h += '<div class="note" style="margin-top:14px"><span class="ic">'+svg(ic.info,17)+'</span><span>'+esc(t("mmNote"))+'</span></div>';
+      h += '<button class="btn" data-mm="start">'+esc(t("mmStart"))+'</button>';
+      return h + '</div><div style="height:18px"></div>';
+    }
+
+    // ---- Results ----
+    if(state.mmStep >= MMQ.length){
+      var results = mmResults(), top = results[0].s;
+      var feeling = mmPicked("feeling")[0];
+      h += '<div style="text-align:center;padding:16px 8px 4px">'+
+             '<div class="pill">'+svg(ic.compass,16)+esc(t("mmPill"))+'</div>'+
+             '<div style="font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin:16px 0 8px">'+esc(t("mmResultsTitle"))+'</div>'+
+             '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.55">'+esc(t("mmResultsSub"))+'</div>'+
+           '</div>';
+      if(feeling){
+        var fk = (feeling==="I have no idea" || feeling==="I want to explore completely new areas") ? "mmExplorerLine" : "mmIdeaLine";
+        h += '<div class="note" style="margin:14px 0 6px"><span class="ic">'+svg(ic.spark,17)+'</span><span>'+esc(t(fk))+'</span></div>';
+      }
+      h += '<div style="font-size:11.5px;color:var(--muted-fg);line-height:1.5;text-align:center;margin:10px 2px 16px">'+esc(t("mmDisclaim"))+'</div>';
+
+      results.forEach(function(r){
+        var pct = Math.round(45 + 50 * r.s / top);
+        var traits = r.hits.slice(0,4).map(mmLabel);
+        h += '<div class="card" style="cursor:default;padding:18px">'+
+               '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">'+
+                 '<h3 style="padding-right:0;font-size:17px">'+esc(loc(r.m.n))+'</h3>'+
+                 '<div style="font-size:16px;font-weight:800;color:var(--primary);flex:none">'+pct+'%</div>'+
+               '</div>'+
+               '<div class="mmbar"><i style="width:'+pct+'%"></i></div>'+
+               '<div style="font-size:13px;color:var(--muted-fg);line-height:1.55">'+esc(loc(r.m.d))+'</div>';
+        if(traits.length) h += mmChiprow("mmWhy", traits, "", '\u2713 ');
+        h += mmChiprow("mmCareers", r.m.careers.map(loc), "alt");
+        h += mmChiprow("mmRelated", r.m.rel.map(loc), "alt");
+        h += '<button class="btn ghost" data-mmgo="'+esc(r.m.cat)+'" style="margin-top:15px;padding:12px 16px;font-size:13.5px">'+esc(t("mmExploreOpp"))+'</button>'+
+             '</div>';
+      });
+
+      h += '<button class="btn" data-mmgo="'+esc(results[0].m.cat)+'" style="margin-top:6px">'+esc(t("mmFindCTA"))+'</button>';
+      h += '<button class="btn ghost" data-mm="reset" style="margin-top:9px">'+esc(t("mmRetake"))+'</button>';
+      return h + '</div><div style="height:18px"></div>';
+    }
+
+    // ---- Question ----
+    var q = MMQ[state.mmStep], picked = mmPicked(q.key);
+    var capped = q.max > 1 && picked.length >= q.max;
+    var last = state.mmStep === MMQ.length - 1;
+
+    h += '<div style="text-align:center;padding:14px 4px 0">'+
+           '<div class="pill">'+svg(ic.compass,16)+esc(t("mmPill"))+'</div>'+
+           '<div class="eyebrow" style="margin-top:15px">'+esc(t("mmQof", state.mmStep+1))+'</div>'+
+         '</div>';
+    h += '<div class="dots">';
+    for(var i=0;i<MMQ.length;i++){ h += '<i class="'+(i===state.mmStep?'on':'')+'"></i>'; }
+    h += '</div>';
+
+    h += '<div class="quizcard">'+
+           '<div style="font-size:22px;font-weight:700;letter-spacing:-.025em;margin-bottom:7px">'+esc(t(q.tk))+'</div>'+
+           '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.5;margin-bottom:18px">'+esc(t(q.hint))+'</div>'+
+           '<div class="optgrid'+(q.wide?' one':'')+'">';
+    q.options.forEach(function(o){
+      var on = picked.indexOf(o[0]) > -1;
+      h += '<button class="opt" data-mmpick="'+esc(o[0])+'" aria-pressed="'+on+'"'+(capped && !on ? ' aria-disabled="true"' : '')+'>'+esc(loc(o))+'</button>';
+    });
+    h += '</div>'+
+         '<button class="btn" data-mm="next" '+(picked.length?'':'disabled')+'>'+esc(t(last?"mmSeeResults":"continueBtn"))+'</button>'+
+         (picked.length ? '' : '<div style="text-align:center;font-size:12px;color:var(--muted-fg);margin-top:11px">'+esc(t("pickOne"))+'</div>')+
+         '<button class="btn ghost" data-mm="back" style="margin-top:10px;padding:11px 16px;font-size:13px">\u2190 '+esc(t("mmBack"))+'</button>'+
+       '</div>';
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- Saved ----------------
+  function screenSaved(){
+    var list = PROGRAMS.filter(function(p){ return state.saved[p.id]; });
+    if(!list.length){
+      return '<div class="pad fade" style="text-align:center;padding-top:64px">'+
+        '<div style="color:var(--muted-fg);margin-bottom:14px">'+svg(ic.bookmark,32)+'</div>'+
+        '<div style="font-size:15.5px;font-weight:650;margin-bottom:6px">'+esc(t("savedEmpty"))+'</div>'+
+        '<div style="font-size:13.5px;color:var(--muted-fg);line-height:1.55;max-width:250px;margin:0 auto 20px">'+esc(t("savedEmptySub"))+'</div>'+
+        '<button class="btn" data-tab="explore" style="width:auto;padding:12px 22px;font-size:14px">'+esc(t("browsePrograms"))+'</button></div>';
+    }
+    var h = '<div class="pad fade" style="padding-top:6px">'+
+      '<div style="font-size:12.5px;color:var(--muted-fg);margin-bottom:11px;font-weight:500">'+esc(t(list.length===1?"savedCountOne":"savedCount", list.length))+'</div>';
+    list.forEach(function(p){ h += cardHTML(p); });
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- For Orgs ----------------
+  function screenOrgs(){
+    var feats = [
+      [ic.target, t("featT1"), t("featD1")],
+      [ic.check,  t("featT2"), t("featD2")],
+      [ic.bolt,   t("featT3"), t("featD3")]
+    ];
+    var grades = [9,10,11,12];
+
+    var h = '<div class="pad fade" style="padding-top:6px">';
+    h += '<div style="text-align:center;padding:12px 4px 22px">'+
+           '<div class="pill">'+esc(t("orgsPill"))+'</div>'+
+           '<div style="font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:16px 0 10px">'+esc(t("orgsTitle"))+'</div>'+
+           '<div style="font-size:14px;color:var(--muted-fg);line-height:1.55">'+esc(t("orgsSub"))+'</div>'+
+         '</div>';
+
+    feats.forEach(function(f){
+      h += '<div class="feat"><span class="ic">'+svg(f[0],19)+'</span><div><h4>'+esc(f[1])+'</h4><p>'+esc(f[2])+'</p></div></div>';
+    });
+
+    h += '<div class="card" style="cursor:default;padding:18px;margin-top:16px">'+
+           '<div class="sectionhead"><span class="ic">'+svg(ic.building,18)+'</span>'+t("secContact")+'</div>'+
+           '<div class="field"><label>'+esc(t("fOrgName"))+' <span class="req">*</span></label><input class="inp" placeholder="'+esc(t("phOrgName"))+'"></div>'+
+           '<div class="field"><label>'+esc(t("fYourName"))+' <span class="req">*</span></label><input class="inp" placeholder="'+esc(t("phYourName"))+'"></div>'+
+           '<div class="field" style="margin-bottom:0"><label>'+esc(t("fEmail"))+' <span class="req">*</span></label><input class="inp" placeholder="'+esc(t("phEmail"))+'"></div>'+
+         '</div>';
+
+    h += '<div class="card" style="cursor:default;padding:18px">'+
+           '<div class="sectionhead"><span class="ic">'+svg(ic.bulb,18)+'</span>'+esc(t("secDetails"))+'</div>'+
+           '<div class="field"><label>'+esc(t("fDesc"))+'</label>'+
+             '<textarea class="inp" id="odesc" maxlength="5000" placeholder="'+esc(t("phDesc"))+'">'+esc(state.orgDesc)+'</textarea>'+
+             '<div class="counter">'+esc(t("chars", state.orgDesc.length))+'</div></div>'+
+           '<div class="field" style="margin-bottom:0"><label>'+esc(t("fUrl"))+' <span class="req">*</span></label><input class="inp" placeholder="https://"></div>'+
+         '</div>';
+
+    h += '<div class="card" style="cursor:default;padding:18px">'+
+           '<div class="sectionhead"><span class="ic">'+svg(ic.pin,18)+'</span>'+esc(t("secLogistics"))+'</div>'+
+           '<div class="row2">'+
+             '<div class="field"><label>'+esc(t("fGradeMin"))+'</label><select class="inp">'+grades.map(function(g){return '<option'+(g===9?' selected':'')+'>'+esc(t("gradeWord"))+' '+g+'</option>';}).join("")+'</select></div>'+
+             '<div class="field"><label>'+esc(t("fGradeMax"))+'</label><select class="inp">'+grades.map(function(g){return '<option'+(g===12?' selected':'')+'>'+esc(t("gradeWord"))+' '+g+'</option>';}).join("")+'</select></div>'+
+           '</div>'+
+           '<div class="field"><label>'+esc(t("fDeadline"))+'</label><input class="inp" type="date"></div>'+
+           '<div class="toggle"><button class="tswitch" id="freeToggle" aria-pressed="'+state.orgFree+'" aria-label="'+esc(t("freeToggleLabel"))+'"></button>'+
+             '<span style="font-size:13.5px;font-weight:600">'+esc(t("freeToggleLabel"))+'</span></div>'+
+           '<div class="field"><input class="inp" placeholder="'+esc(t("phCost"))+'" '+(state.orgFree?'disabled style="opacity:.5"':'')+'></div>'+
+           '<div class="row2">'+
+             '<div class="field" style="margin-bottom:0"><label>'+esc(t("fStart"))+'</label><input class="inp" type="date"></div>'+
+             '<div class="field" style="margin-bottom:0"><label>'+esc(t("fEnd"))+'</label><input class="inp" type="date"></div>'+
+           '</div>'+
+         '</div>';
+
+    h += '<div class="note"><span class="ic">'+svg(ic.info,17)+'</span><span>'+esc(t("orgNote"))+'</span></div>';
+    h += '<button class="btn" id="orgSubmit">'+esc(t("submitBtn"))+'</button>';
+    return h + '</div><div style="height:18px"></div>';
+  }
+
+  // ---------------- Detail ----------------
+  function openDetail(id){
+    var p0 = PROGRAMS.filter(function(x){ return x.id===id; })[0];
+    if(!p0) return;
+    state.detail = p0;              // keep the raw record so a language switch can re-render
+    var p = P(p0);
+    $("dTitle").textContent = p.title.length>26 ? p.title.slice(0,26)+"\u2026" : p.title;
+    $("dSub").textContent = p.organization;
+    var on = !!state.saved[p.id];
+    $("dSave").style.background = on ? "var(--primary)" : "var(--card)";
+    $("dSave").style.color = on ? "var(--primary-fg)" : "var(--foreground)";
+    $("dSave").setAttribute("aria-pressed", String(on));
+
+    var chips = '<span class="chip">'+esc(catLabel(p0.category))+'</span><span class="chip">'+esc(p.type)+'</span>';
+    if(p.isFree) chips += '<span class="chip free">'+esc(t("free"))+'</span>';
+    if(p.soon)   chips += '<span class="chip soon">'+esc(p.deadlineLabel)+'</span>';
+
+    var rows = [
+      [t("dDeadline"), p.deadlineLabel, ic.cal],
+      [t("dCommitment"), p.commitment, ic.clock],
+      [t("dEligibility"), t("grades")+" "+p.gradeMin+"\u2013"+p.gradeMax, ic.cap],
+      [t("dLocation"), p.city+", CA", ic.pin],
+      [t("dCost"), p.isFree ? t("free") : p.cost, ic.building]
+    ];
+
+    var h = '<div class="pad" style="padding-top:6px">';
+    h += '<div class="chips" style="margin-bottom:12px">'+chips+'</div>';
+    h += '<div style="font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.25;margin-bottom:5px">'+esc(p.title)+'</div>';
+    h += '<div style="font-size:13.5px;color:var(--muted-fg);font-weight:500;margin-bottom:18px">'+esc(p.organization)+'</div>';
+    h += '<div style="font-size:14.5px;line-height:1.62;margin-bottom:22px">'+esc(p.description)+'</div>';
+    h += '<div style="background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px">';
+    rows.forEach(function(r,i){
+      h += '<div style="display:flex;align-items:center;gap:11px;padding:13px 15px;'+(i?'border-top:1px solid var(--card-border)':'')+'">'+
+             '<span style="color:var(--muted-fg)">'+svg(r[2],17)+'</span>'+
+             '<span style="font-size:13px;color:var(--muted-fg);flex:1">'+esc(r[0])+'</span>'+
+             '<span style="font-size:13.5px;font-weight:600;text-align:right">'+esc(r[1])+'</span></div>';
+    });
+    h += '</div>';
+    h += '<div class="eyebrow" style="margin-bottom:10px">'+esc(t("whatYouGet"))+'</div><div class="chips" style="margin-bottom:22px">';
+    p.tags.forEach(function(tag){ h += '<span class="chip">'+esc(tag)+'</span>'; });
+    h += '</div>';
+    h += '<div style="font-size:12px;color:var(--muted-fg);line-height:1.55;padding-bottom:8px">'+esc(t("applyNote"))+'</div>';
+
+    dBody.innerHTML = h + '</div><div style="height:12px"></div>';
+    dBody.scrollTop = 0;
+    detail.classList.add("open");
+  }
+  function closeDetail(){ detail.classList.remove("open"); state.detail=null; }
+
+  // ---------------- Shell ----------------
+  // Chrome that lives in the static markup rather than in a rendered screen.
+  function applyStaticText(){
+    document.documentElement.lang = state.lang;
+    $("stageSub").textContent = t("stageSub");
+    $("caption").textContent  = t("caption");
+    $("mAppBtn").textContent  = t("modeApp");
+    $("mWebBtn").textContent  = t("modeWeb");
+    $("themeBtn").setAttribute("aria-label", t("ariaTheme"));
+    $("hamburger").setAttribute("aria-label", t("ariaMenu"));
+    $("backBtn").setAttribute("aria-label", t("ariaBack"));
+    $("dSave").setAttribute("aria-label", t("ariaSaveProgram"));
+    if(!state.detail) $("dTitle").textContent = t("detailDefault");
+    $("dApply").textContent = t("startApp");
+    tabbar.setAttribute("aria-label", t("navMain"));
+    drawer.setAttribute("aria-label", t("menuLabel"));
+    var lb = $("langTog").querySelectorAll("button");
+    for(var i=0;i<lb.length;i++){
+      lb[i].setAttribute("aria-pressed", String(lb[i].getAttribute("data-lang")===state.lang));
+    }
+  }
+
+  function renderShell(){
+    var app = state.mode==="app";
+    tabbar.style.display = app ? "flex" : "none";
+    safehint.style.display = app ? "none" : "grid";
+    $("hamburger").style.display = app ? "none" : "grid";
+    detail.querySelector(".actionbar").style.paddingBottom = app ? "calc(12px + var(--safe-bottom))" : "12px";
+
+    $("themeBtn").innerHTML = svg(state.theme==="dark" ? ic.sun : ic.moon, 19);
+    applyStaticText();
+
+    if(app){
+      var n = savedCount();
+      tabbar.innerHTML = TABS.map(function(tab){
+        var cur = state.tab===tab.id;
+        return '<button data-tab="'+tab.id+'" '+(cur?'aria-current="page"':'')+'>'+
+                 '<span class="dot"></span>'+svg(tab.icon,21)+
+                 (tab.id==="saved" && n ? '<span class="badge">'+n+'</span>' : '')+
+                 '<span>'+esc(t(tab.key))+'</span></button>';
+      }).join("");
+    } else {
+      $("drawerNav").innerHTML = TABS.map(function(tab){
+        return '<a href="#" data-tab="'+tab.id+'">'+svg(tab.icon,20)+esc(t(tab.key))+'</a>';
+      }).join("");
+    }
+  }
+
+  function footerHTML(){
+    return '<div class="footer">'+
+      '<div class="fbrand">BayReach</div>'+
+      '<p>'+esc(t("footerP"))+'</p>'+
+      '<div class="fcols">'+
+        '<div><h4>'+esc(t("fcolExplore"))+'</h4><a href="#">'+esc(t("fSearchPrograms"))+'</a><a href="#">'+esc(t("fMap"))+'</a><a href="#">'+esc(t("fRecs"))+'</a></div>'+
+        '<div><h4>'+esc(t("fcolOrgs"))+'</h4><a href="#">'+esc(t("fSubmit"))+'</a><a href="#">'+esc(t("fPartner"))+'</a><a href="#">'+esc(t("fContact"))+'</a></div>'+
+      '</div>'+
+      '<div class="fbottom">\u00A9 2026 BayReach</div></div>';
+  }
+
+  function render(){
+    renderShell();
+    var h = "";
+    if(state.tab==="explore")      h += screenExplore();
+    else if(state.tab==="map")     h += screenMap();
+    else if(state.tab==="quiz")    h += screenQuiz();
+    else if(state.tab==="majors")  h += screenMajors();
+    else if(state.tab==="saved")   h += screenSaved();
+    else                           h += screenOrgs();
+
+    if(state.mode==="web") h += footerHTML();
+    body.innerHTML = h;
+
+    var q = $("q");
+    if(q){
+      q.addEventListener("input", function(e){
+        state.q = e.target.value;
+        var pos = e.target.selectionStart;
+        render();
+        var nq = $("q");
+        if(nq){ nq.focus(); nq.setSelectionRange(pos,pos); }
+      });
+    }
+    var od = $("odesc");
+    if(od){
+      od.addEventListener("input", function(e){
+        state.orgDesc = e.target.value;
+        var c = od.parentNode.querySelector(".counter");
+        if(c) c.textContent = t("chars", state.orgDesc.length);
+      });
+    }
+  }
+
+  // ---------------- Events ----------------
+  document.addEventListener("click", function(e){
+    var el;
+
+    if((el = e.target.closest("[data-lang]"))){
+      setLang(el.getAttribute("data-lang"));
+      return;
+    }
+    if((el = e.target.closest("[data-save]"))){
+      e.stopPropagation();
+      var sid = Number(el.getAttribute("data-save"));
+      state.saved[sid] = !state.saved[sid];
+      render();
+      return;
+    }
+    if((el = e.target.closest("[data-tab]"))){
+      e.preventDefault();
+      state.tab = el.getAttribute("data-tab");
+      closeDetail(); closeDrawer(); body.scrollTop = 0; render();
+      return;
+    }
+    if((el = e.target.closest("[data-filter]"))){
+      state.filter = el.getAttribute("data-filter"); render(); return;
+    }
+    if(e.target.closest("[data-clear]")){ state.filter="All"; state.q=""; render(); return; }
+
+    if((el = e.target.closest("[data-pick]"))){
+      var key = el.getAttribute("data-key"), val = el.getAttribute("data-pick");
+      var arr = state.quizPicks[key] || (state.quizPicks[key] = []);
+      var idx = arr.indexOf(val);
+      var def = null;
+      for(var qi=0; qi<QUIZ.length; qi++){ if(QUIZ[qi].key===key) def = QUIZ[qi]; }
+      if(def && def.single){ arr.length = 0; if(idx < 0) arr.push(val); }
+      else if(idx>-1) arr.splice(idx,1);
+      else arr.push(val);
+      render();
+      return;
+    }
+    if((el = e.target.closest("[data-quiz]"))){
+      if(el.getAttribute("data-quiz")==="reset"){ state.quizStep=0; state.quizPicks={}; }
+      else state.quizStep++;
+      body.scrollTop = 0; render();
+      return;
+    }
+    if((el = e.target.closest("[data-mmpick]"))){
+      var mq = MMQ[state.mmStep];
+      if(mq){
+        var mv = el.getAttribute("data-mmpick");
+        var marr = state.mmPicks[mq.key] || (state.mmPicks[mq.key] = []);
+        var mi = marr.indexOf(mv);
+        if(mi > -1) marr.splice(mi,1);
+        else if(mq.max === 1){ marr.length = 0; marr.push(mv); }
+        else if(!mq.max || marr.length < mq.max) marr.push(mv);
+        render();
+      }
+      return;
+    }
+    if((el = e.target.closest("[data-mm]"))){
+      var ma = el.getAttribute("data-mm");
+      if(ma==="start")      state.mmStep = 0;
+      else if(ma==="back")  state.mmStep = state.mmStep > 0 ? state.mmStep - 1 : -1;
+      else if(ma==="next")  state.mmStep++;
+      else if(ma==="reset"){ state.mmStep = 0; state.mmPicks = {}; }
+      body.scrollTop = 0; render();
+      return;
+    }
+    if((el = e.target.closest("[data-mmgo]"))){
+      state.filter = el.getAttribute("data-mmgo") || "All";
+      state.q = ""; state.tab = "explore";
+      body.scrollTop = 0; render();
+      return;
+    }
+    if((el = e.target.closest("[data-open]"))){ openDetail(Number(el.getAttribute("data-open"))); return; }
+  });
+
+  // These two live inside re-rendered markup, so bind them by delegation.
+  document.addEventListener("click", function(e){
+    if(e.target.closest("#freeToggle")){ state.orgFree = !state.orgFree; render(); }
+    if(e.target.closest("#orgSubmit")){
+      var b = e.target.closest("#orgSubmit"), old = b.textContent;
+      b.textContent = t("submittedMsg");
+      setTimeout(function(){ if(b) b.textContent = old; }, 1800);
+    }
+  });
+
+  $("backBtn").addEventListener("click", closeDetail);
+  $("dSave").addEventListener("click", function(){
+    if(!state.detail) return;
+    state.saved[state.detail.id] = !state.saved[state.detail.id];
+    openDetail(state.detail.id); render();
+  });
+  $("dApply").addEventListener("click", function(){
+    var b = $("dApply"), old = b.textContent;
+    b.textContent = t("openingSite");
+    setTimeout(function(){ b.textContent = old; }, 1400);
+  });
+
+  function openDrawer(){ drawer.classList.add("open"); scrim.classList.add("open"); }
+  function closeDrawer(){ drawer.classList.remove("open"); scrim.classList.remove("open"); }
+  $("hamburger").addEventListener("click", openDrawer);
+  scrim.addEventListener("click", closeDrawer);
+
+  body.addEventListener("scroll", function(){
+    brandbar.classList.toggle("scrolled", body.scrollTop > 6);
+  });
+
+  $("themeBtn").addEventListener("click", function(){
+    state.theme = state.theme==="dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", state.theme);
+    render();
+  });
+
+  function setLang(lang){
+    if(!T[lang] || lang===state.lang) return;
+    state.lang = lang;
+    try{ localStorage.setItem("bayreach-lang", lang); }catch(err){}
+    // The detail panel is rendered outside render(), so refresh it if it's open.
+    if(state.detail) openDetail(state.detail.id);
+    render();
+  }
+
+  function setMode(m){
+    state.mode = m;
+    $("mAppBtn").setAttribute("aria-pressed", String(m==="app"));
+    $("mWebBtn").setAttribute("aria-pressed", String(m==="web"));
+    closeDetail(); closeDrawer(); body.scrollTop = 0; render();
+  }
+  $("mAppBtn").addEventListener("click", function(){ setMode("app"); });
+  $("mWebBtn").addEventListener("click", function(){ setMode("web"); });
+
+  function tick(){
+    var d = new Date(), hh = d.getHours()%12 || 12;
+    $("clock").textContent = hh + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+  tick(); setInterval(tick, 20000);
+
+  // Start in Spanish if the visitor stored that choice, or if their browser asks for it.
+  (function initLang(){
+    var saved = null;
+    try{ saved = localStorage.getItem("bayreach-lang"); }catch(err){}
+    if(saved && T[saved]) state.lang = saved;
+    else if(/^es\b/i.test(navigator.language || "")) state.lang = "es";
+  })();
+
+  document.documentElement.setAttribute("data-theme", state.theme);
+  render();
+})();
+</script>
+</body>
+</html>

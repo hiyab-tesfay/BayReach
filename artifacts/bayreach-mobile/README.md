@@ -28,13 +28,16 @@ repository's OpenAPI contract.
 
 Use Expo Go to scan the QR code, or press `i` / `a` to launch a simulator.
 
-## Current scope
+## App structure
 
-- Bottom-tab navigation: Home, Explore, Saved
-- Stack navigation: opportunity details
-- React Query backed by the existing generated API hooks
-- One `EXPO_PUBLIC_API_URL` configuration point in `lib/api.ts`
-
-Saved opportunities are intentionally a placeholder. The website currently
-uses browser `localStorage`; mobile should use Expo SecureStore or user
-accounts before enabling bookmark persistence.
+- `app/(tabs)/home.tsx` — welcome screen and feature shortcuts
+- `app/(tabs)/index.tsx` — program search and category browsing
+- `app/(tabs)/map.tsx` — city/map browsing
+- `app/(tabs)/quiz.tsx` — personalized recommendations
+- `app/(tabs)/majors.tsx` — seven-question Major Matcher
+- `app/(tabs)/saved.tsx` — locally saved opportunities
+- `app/program/[id].tsx` — program detail screen
+- `components/` — reusable header, cards, and API notice
+- `lib/app-state.tsx` — theme, language, and saved-program state
+- `lib/i18n.ts` — English/Spanish interface copy
+- `lib/api.ts` — one `EXPO_PUBLIC_API_URL` configuration point

@@ -4,13 +4,13 @@ import { AppHeader } from "@/components/AppHeader";
 import { colors, useAppState } from "@/lib/app-state";
 
 const icons = {
-  index: "search-outline", map: "map-outline", quiz: "bulb-outline",
+  home: "home-outline", index: "search-outline", map: "map-outline", quiz: "bulb-outline", majors: "compass-outline",
   saved: "bookmark-outline",
   orgs: "business-outline",
 } as const;
 
 export default function TabsLayout() {
-  const { dark, savedIds } = useAppState();
+  const { dark, savedIds, t } = useAppState();
   const c = colors(dark);
   return (
     <Tabs screenOptions={({ route }) => ({
@@ -18,17 +18,19 @@ export default function TabsLayout() {
       sceneStyle: { backgroundColor: c.bg },
       tabBarActiveTintColor: c.primary,
       tabBarInactiveTintColor: c.muted,
-      tabBarStyle: { height: 76, paddingTop: 6, paddingBottom: 10, backgroundColor: c.card, borderTopColor: c.border },
-      tabBarLabelStyle: { fontSize: 10, fontWeight: "700" },
+      tabBarStyle: { height: 76, paddingTop: 6, paddingBottom: 10, backgroundColor: c.header, borderTopColor: c.border },
+      tabBarLabelStyle: { fontSize: 8.5, fontWeight: "700" },
       tabBarIcon: ({ color, size }) => (
         <Ionicons name={icons[route.name as keyof typeof icons]} color={color} size={size} />
       ),
     })}>
-      <Tabs.Screen name="index" options={{ title: "Explore", tabBarLabel: "Explore" }} />
-      <Tabs.Screen name="map" options={{ title: "Map", tabBarLabel: "Map" }} />
-      <Tabs.Screen name="quiz" options={{ title: "Quiz", tabBarLabel: "Quiz" }} />
-      <Tabs.Screen name="saved" options={{ title: "Saved", tabBarLabel: "Saved", tabBarBadge: savedIds.size || undefined, tabBarBadgeStyle: { backgroundColor: "#ef4444", color: "white", fontSize: 10, fontWeight: "800" } }} />
-      <Tabs.Screen name="orgs" options={{ title: "For Orgs", tabBarLabel: "For Orgs" }} />
+      <Tabs.Screen name="home" options={{ title: t("home"), tabBarLabel: t("home") }} />
+      <Tabs.Screen name="index" options={{ title: t("explore"), tabBarLabel: t("explore") }} />
+      <Tabs.Screen name="map" options={{ title: t("map"), tabBarLabel: t("map") }} />
+      <Tabs.Screen name="quiz" options={{ title: t("quiz"), tabBarLabel: t("quiz") }} />
+      <Tabs.Screen name="majors" options={{ title: t("majors"), tabBarLabel: t("majors") }} />
+      <Tabs.Screen name="saved" options={{ title: t("saved"), tabBarLabel: t("saved"), tabBarBadge: savedIds.size || undefined, tabBarBadgeStyle: { backgroundColor: "#ef4444", color: "white", fontSize: 10, fontWeight: "800" } }} />
+      <Tabs.Screen name="orgs" options={{ title: t("orgs"), tabBarLabel: t("orgs") }} />
       <Tabs.Screen name="explore" options={{ href: null }} />
     </Tabs>
   );

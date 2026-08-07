@@ -5,11 +5,12 @@ import { useGetProgramsDeadlineSoon, useListPrograms } from "@workspace/api-clie
 import { ApiConfigurationNotice } from "@/components/ApiConfigurationNotice";
 import { ProgramCard } from "@/components/ProgramCard";
 import { colors, useAppState } from "@/lib/app-state";
+import { localizeCategory } from "@/lib/i18n";
 
 const filters = ["All", "stem", "arts", "leadership", "community"];
 
 export default function ExploreScreen() {
-  const { dark } = useAppState();
+  const { dark, locale, t } = useAppState();
   const c = colors(dark);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
@@ -26,25 +27,25 @@ export default function ExploreScreen() {
       <View style={styles.pad}>
         {deadlineSoon.length > 0 && (
           <View style={[styles.closingSoon, { backgroundColor: c.primary }]}>
-            <Text style={styles.eyebrow}>Closing soon</Text>
-            <Text style={styles.soonTitle}>{deadlineSoon.length} deadline{deadlineSoon.length === 1 ? "" : "s"} coming up</Text>
-            <Text style={styles.soonBody}>Save a program now so you do not miss its application window.</Text>
+            <Text style={[styles.eyebrow, { color: c.onPrimary }]}>{t("closingSoon")}</Text>
+            <Text style={[styles.soonTitle, { color: c.onPrimary }]}>{t("deadlines", { n: deadlineSoon.length })}</Text>
+            <Text style={[styles.soonBody, { color: c.onPrimary }]}>Save a program now so you do not miss its application window.</Text>
           </View>
         )}
 
-        <View style={[styles.search, { backgroundColor: c.card, borderColor: "#405064" }]}>
-          <Ionicons name="search-outline" color="#9aabba" size={21} />
+        <View style={[styles.search, { backgroundColor: c.card, borderColor: c.cardBorder }]}>
+          <Ionicons name="search-outline" color={c.muted} size={21} />
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Search programs"
-            placeholderTextColor="#9aabba"
+            placeholder={t("searchPrograms")}
+            placeholderTextColor={c.muted}
             returnKeyType="search"
             style={[styles.input, { color: c.text }]}
           />
           {search.length > 0 && (
             <Pressable accessibilityLabel="Clear search" hitSlop={10} onPress={() => setSearch("")}>
-              <Ionicons name="close-circle" color="#9aabba" size={18} />
+              <Ionicons name="close-circle" color={c.muted} size={18} />
             </Pressable>
           )}
         </View>
@@ -58,10 +59,10 @@ export default function ExploreScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 onPress={() => setFilter(item)}
-                style={[styles.filter, { borderColor: selected ? c.primary : "#405064", backgroundColor: selected ? c.primary : c.card }]}
+                style={[styles.filter, { borderColor: selected ? c.primary : c.cardBorder, backgroundColor: selected ? c.primary : c.card }]}
               >
-                <Text style={{ color: selected ? "#102028" : "#a4b3c5", fontSize: 12.5, fontWeight: "600" }}>
-                  {item === "All" ? "All" : item[0].toUpperCase() + item.slice(1)}
+                <Text style={{ color: selected ? c.onPrimary : c.neutralText, fontSize: 12.5, fontWeight: "600" }}>
+                  {item === "All" ? t("all") : localizeCategory(item, locale)}
                 </Text>
               </Pressable>
             );
@@ -73,17 +74,17 @@ export default function ExploreScreen() {
 
       <View style={styles.pad}>
         {isLoading && <LoadingCards />}
-        {isError && <Text style={styles.error}>Couldn’t load opportunities. Check that the API server is running.</Text>}
+        {isError && <Text style={[styles.error, { color: c.error }]}>Couldn’t load opportunities. Check that the API server is running.</Text>}
         {!isLoading && !isError && (
           <>
-            <Text style={[styles.count, { color: c.muted }]}>{programs?.length ?? 0} program{programs?.length === 1 ? "" : "s"}</Text>
+            <Text style={[styles.count, { color: c.muted }]}>{programs?.length ?? 0} {(programs?.length === 1 ? t("program") : t("programs"))}</Text>
             {programs?.map((program) => <ProgramCard key={program.id} program={program} />)}
             {programs?.length === 0 && (
               <View style={styles.empty}>
                 <Ionicons name="search-outline" color={c.muted} size={30} />
-                <Text style={[styles.emptyTitle, { color: c.text }]}>No programs match that</Text>
+                <Text style={[styles.emptyTitle, { color: c.text }]}>{t("noPrograms")}</Text>
                 <Text style={[styles.emptyBody, { color: c.muted }]}>Try a broader category or clear your search.</Text>
-                {hasFilters && <Pressable onPress={() => { setSearch(""); setFilter("All"); }} style={[styles.clearButton, { borderColor: "#405064", backgroundColor: c.card }]}><Text style={{ color: c.text, fontWeight: "600" }}>Clear filters</Text></Pressable>}
+                {hasFilters && <Pressable onPress={() => { setSearch(""); setFilter("All"); }} style={[styles.clearButton, { borderColor: c.cardBorder, backgroundColor: c.card }]}><Text style={{ color: c.text, fontWeight: "600" }}>{t("clearFilters")}</Text></Pressable>}
               </View>
             )}
           </>

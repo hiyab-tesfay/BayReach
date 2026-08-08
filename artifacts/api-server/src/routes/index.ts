@@ -9,6 +9,7 @@ import statsRouter from "./stats";
 import notificationsRouter from "./notifications";
 import adminRouter from "./admin";
 import submissionsRouter from "./submissions";
+import chatRouter from "./chat";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(statsRouter);
 router.use(notificationsRouter);
 router.use(adminRouter);
 router.use(submissionsRouter);
+router.use(chatRouter);
 
 export default router;

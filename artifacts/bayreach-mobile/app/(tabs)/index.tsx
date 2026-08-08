@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useGetProgramsDeadlineSoon, useListPrograms } from "@workspace/api-client-react";
 import { ApiConfigurationNotice } from "@/components/ApiConfigurationNotice";
@@ -12,8 +13,13 @@ const filters = ["All", "stem", "arts", "leadership", "community"];
 export default function ExploreScreen() {
   const { dark, locale, t } = useAppState();
   const c = colors(dark);
+  const params = useLocalSearchParams<{ category?: string }>();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  useEffect(() => {
+    const category = params.category?.toLowerCase();
+    if (category && filters.includes(category)) setFilter(category);
+  }, [params.category]);
   const query = useMemo(
     () => ({ ...(search.trim() ? { search: search.trim() } : {}), ...(filter === "All" ? {} : { category: filter }) }),
     [filter, search],

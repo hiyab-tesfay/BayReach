@@ -10,11 +10,9 @@ the active client is an Expo/React Native app.
 BayReach/
 ├── artifacts/
 │   ├── bayreach-mobile/   Expo mobile app: screens, navigation, shared UI
-│   └── api-server/        Express API consumed by the mobile app
+│   └── api-server/        Python/FastAPI service consumed by the mobile app
 ├── lib/
-│   ├── db/                Drizzle schema, Neon/Postgres connection, seed data
 │   ├── api-spec/          OpenAPI contract
-│   ├── api-zod/           Generated API request/response validation
 │   └── api-client-react/  Generated React Query API hooks
 ├── package.json           Workspace commands
 └── pnpm-workspace.yaml    Workspace package list
@@ -24,11 +22,22 @@ BayReach/
 
 Open two terminals from this folder.
 
-**Terminal 1 — API and database**
+**One-time API setup**
 
 ```sh
-export DATABASE_URL='your-neon-postgres-connection-string'
-PORT=8080 pnpm --filter @workspace/api-server run dev
+cd artifacts/api-server
+cp .env.example .env
+# Add your Neon/Postgres DATABASE_URL to .env, then:
+uv sync
+uv run python -m app.database
+uv run python -m app.seed
+```
+
+**Terminal 1 — FastAPI**
+
+```sh
+cd artifacts/api-server
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
 ```
 
 **Terminal 2 — Expo mobile app**
@@ -41,16 +50,33 @@ npx expo start
 
 ## Add program data
 
-Edit `lib/db/src/seed.ts`, then run this in the same terminal where
-`DATABASE_URL` is set:
+Edit `artifacts/api-server/app/seed_data.json`, then run:
 
 ```sh
-pnpm --filter @workspace/db run seed
+cd artifacts/api-server
+uv run python -m app.seed
 ```
+
+The seed command is idempotent by category slug and program title. Existing
+Postgres databases created by the former Node/Drizzle backend are compatible;
+the Python models use the same table and column names.
+
+## API checks
+
+```sh
+cd artifacts/api-server
+uv run ruff check app tests
+uv run pytest
+```
+
+Interactive FastAPI documentation is available at `http://localhost:8080/docs`.
 
 ## Important environment variables
 
 - `DATABASE_URL`: server-only Neon/Postgres connection string. Never put this in
   the mobile app's `.env`.
+- `ADMIN_PASSWORD`: initial password for protected `/api/admin` operations.
+- `OPENAI_API_KEY`: optional server-only key used by Claudio chat.
+- `CORS_ORIGINS`: optional comma-separated web origins allowed in production.
 - `EXPO_PUBLIC_API_URL`: public API origin used by the mobile app. Do not add
   `/api` at the end.

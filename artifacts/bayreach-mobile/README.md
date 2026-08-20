@@ -9,7 +9,8 @@ repository's OpenAPI contract.
 1. Start the existing API from the repository root:
 
    ```sh
-   PORT=8080 pnpm --filter @workspace/api-server run dev
+   cd ../api-server
+   uv run uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
    ```
 
 2. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL` to the API

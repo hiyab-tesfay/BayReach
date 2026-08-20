@@ -10,23 +10,22 @@ name = "API Server"
 paths = ["/api"]
 
 [services.development]
-run = "pnpm --filter @workspace/api-server run dev"
+run = "uv run --project artifacts/api-server uvicorn app.main:app --app-dir artifacts/api-server --host 0.0.0.0 --port 8080 --reload"
 
 [services.production]
 
 [services.production.build]
-args = ["pnpm", "--filter", "@workspace/api-server", "run", "build"]
+args = ["uv", "sync", "--project", "artifacts/api-server", "--no-dev", "--frozen"]
 
 [services.production.build.env]
-NODE_ENV = "production"
+ENVIRONMENT = "production"
 
 [services.production.run]
-# we don't run through pnpm to make startup faster in production
-args = ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
+args = ["uv", "run", "--project", "artifacts/api-server", "--no-dev", "--frozen", "uvicorn", "app.main:app", "--app-dir", "artifacts/api-server", "--host", "0.0.0.0", "--port", "8080", "--proxy-headers"]
 
 [services.production.run.env]
 PORT = "8080"
-NODE_ENV = "production"
+ENVIRONMENT = "production"
 
 [services.production.health.startup]
 path = "/api/healthz"

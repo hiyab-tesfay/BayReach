@@ -5,6 +5,9 @@
   "scripts": {
     "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
+    "api:dev": "uv run --project artifacts/api-server uvicorn app.main:app --app-dir artifacts/api-server --host 0.0.0.0 --port 8080 --reload",
+    "api:test": "uv run --project artifacts/api-server pytest artifacts/api-server/tests",
+    "api:lint": "uv run --project artifacts/api-server ruff check artifacts/api-server/app artifacts/api-server/tests",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --if-present run typecheck"
   },

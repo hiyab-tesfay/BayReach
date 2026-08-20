@@ -2,3 +2,10 @@ node_modules
 .env
 artifacts/api-server/.env
 artifacts/bayreach-mobile/.env
+artifacts/api-server/.venv/
+artifacts/api-server/.pytest_cache/
+artifacts/api-server/.ruff_cache/
+artifacts/api-server/.uv-cache/
+artifacts/api-server/**/*.pyc
+artifacts/api-server/**/__pycache__/
+artifacts/api-server/*.sqlite3
